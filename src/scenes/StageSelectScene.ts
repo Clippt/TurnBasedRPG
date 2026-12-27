@@ -6,7 +6,6 @@ import { TEAM_SIZE, loadTeam } from '../team';
 import { pressable } from '../ui/press';
 import { GOLD, MUTED, label, left } from '../ui/text';
 import { openPage } from '../ui/page';
-import { toast } from '../ui/toast';
 
 const RED = '#f0705f';
 
@@ -27,10 +26,6 @@ export class StageSelectScene extends Scene {
       if (area) this.addCard(stage, area);
     });
     this.addTeam(layout);
-  }
-
-  private battleSoon(): void {
-    toast(this, 'Battle is coming soon');
   }
 
   /** A picture with a label. `area` is the part that reacts to touch, which can be larger than the picture. */
@@ -118,7 +113,7 @@ export class StageSelectScene extends Scene {
     this.add.image(x + 146, rowY, 'icon-coin').setScale(0.75);
     left(this, x + 166, rowY, `+${stage.coins}`, 24);
 
-    const act = () => this.battleSoon();
+    const act = () => this.scene.start('Battle', { stageId: stage.id });
     if (stars) this.imageButton({ x: 616, y: rowY, width: 150, height: 88 }, 'button-replay', 'Replay', 25, act, 18, '#ffffff');
     else this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, act);
   }

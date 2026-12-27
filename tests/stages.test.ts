@@ -19,3 +19,9 @@ it('offers the first stage that is not cleared', () => {
   expect(nextStage({ 1: 3 })?.id).toBe(2);
   expect(nextStage({ 1: 3, 2: 1, 3: 2 })?.id).toBe(3);
 });
+
+it('has a picture for every enemy', () => {
+  for (const id of new Set(STAGES.flatMap(({ waves }) => waves.flat()))) {
+    expect(existsSync(`public/assets/battle-${id}.webp`), id).toBe(true);
+  }
+});

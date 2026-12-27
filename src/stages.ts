@@ -1,3 +1,5 @@
+import type { EnemyId } from './enemies';
+
 export interface Stage {
   id: number;
   name: string;
@@ -8,6 +10,8 @@ export interface Stage {
   energy: number;
   exp: number;
   coins: number;
+  /** Enemies in each wave, front to back. */
+  waves: readonly (readonly EnemyId[])[];
 }
 
 export const CHAPTER = 'Chapter 1: Journey to the Earth Palace';
@@ -15,8 +19,8 @@ export const CHAPTER = 'Chapter 1: Journey to the Earth Palace';
 export const CHAPTER_SHORT = ['Chapter 1:', 'The Earth Palace'] as const;
 
 export const STAGES: readonly Stage[] = [
-  { id: 1, name: 'Fire Forest', card: 'stage-1', difficulty: 'Normal', energy: 5, exp: 100, coins: 250 },
-  { id: 2, name: 'Wind Valley', card: 'stage-2', difficulty: 'Normal', energy: 5, exp: 120, coins: 300 },
+  { id: 1, name: 'Fire Forest', card: 'stage-1', difficulty: 'Normal', energy: 5, exp: 100, coins: 250, waves: [['flame-knight'], ['flame-knight', 'flame-knight']] },
+  { id: 2, name: 'Wind Valley', card: 'stage-2', difficulty: 'Normal', energy: 5, exp: 120, coins: 300, waves: [['gale-knight'], ['gale-knight', 'gale-knight'], ['gale-knight', 'gale-knight']] },
   {
     id: 3,
     name: 'Earth Palace',
@@ -26,6 +30,7 @@ export const STAGES: readonly Stage[] = [
     energy: 5,
     exp: 200,
     coins: 500,
+    waves: [['stone-knight'], ['stone-knight', 'stone-knight'], ['malakar']],
   },
 ];
 

@@ -135,6 +135,32 @@ export function heroLayout(height: number): HeroLayout {
   };
 }
 
+export interface BattleLayout {
+  hudY: number;
+  boss: Rect;
+  /** Feet of the first hero and the first enemy. */
+  groundY: number;
+  /** One for each team place, two by two. */
+  panels: Rect[];
+  hintY: number;
+}
+
+/** The bars and hero panels keep their size; taller phones get a larger field. */
+export function battleLayout(height: number): BattleLayout {
+  return {
+    hudY: 52,
+    boss: { x: WIDTH / 2, y: 180, width: 690, height: 147 },
+    groundY: height - 350 - (height - MIN_HEIGHT) * 0.42,
+    panels: Array.from({ length: 4 }, (_, i) => ({
+      x: i % 2 ? 536 : 184,
+      y: height - 252 + Math.floor(i / 2) * 140,
+      width: 344,
+      height: 130,
+    })),
+    hintY: height - 24,
+  };
+}
+
 export interface TeamLayout {
   back: Rect;
   feetY: number;

@@ -1,6 +1,7 @@
 import '@fontsource/roboto-condensed/latin-700.css';
 import { AUTO, Game, Scale } from 'phaser';
 import { RESOLUTION, WIDTH, designHeight } from './layout';
+import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
 import { HeroScene } from './scenes/HeroScene';
 import { HomeScene } from './scenes/HomeScene';
@@ -19,7 +20,7 @@ async function start(): Promise<void> {
     parent: 'game',
     backgroundColor: '#15202a',
     scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH, width: canvasWidth, height: canvasHeight() },
-    scene: [BootScene, HomeScene, StageSelectScene, HeroScene, TeamScene],
+    scene: [BootScene, HomeScene, StageSelectScene, HeroScene, TeamScene, BattleScene],
   });
 
   // Rotating the phone or resizing the window changes the design height, so lay the open screen out again.
