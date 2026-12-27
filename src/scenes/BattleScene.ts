@@ -10,7 +10,7 @@ import { loadTeam } from '../team';
 import { arena } from '../ui/arena';
 import { loadBattleArt } from '../ui/battle/art';
 import { DEPTH, elementFlash, floatText, showHit } from '../ui/battle/effects';
-import { ENEMY_PLACES, EnemyView, HeroView, LONE_ENEMY, attackPlace, hitTimes, wait } from '../ui/battle/fighters';
+import { ENEMY_PLACES, EnemyView, HeroView, LONE_ENEMY, attackPlace, burstHit, hitTimes, wait } from '../ui/battle/fighters';
 import { HeroPanel, emptyPanel } from '../ui/battle/heroPanel';
 import { BossPanel, hudButton } from '../ui/battle/hud';
 import { dialog, type Choice } from '../ui/dialog';
@@ -294,7 +294,8 @@ export class BattleScene extends Scene {
       for (const target of targets) {
         const hit = battle.hit(view.fighter, target.fighter, action, start + (times[i] ?? 0));
         if (!hit) continue;
-        if (i === 0 || action === 'burst') elementFlash(this, element, target.x, target.middleY + 20, action === 'burst' ? 300 : 190);
+        if (action === 'burst') burstHit(this, id, target, i);
+        else if (i === 0) elementFlash(this, element, target.x, target.middleY + 20, 190);
         showHit(this, target.x, target.middleY, hit);
         if (hit.defeated) target.fall();
         else target.hurt();

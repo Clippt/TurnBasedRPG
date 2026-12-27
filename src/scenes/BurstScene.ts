@@ -5,8 +5,8 @@ import { WIDTH, burstLayout } from '../layout';
 import { STAGES } from '../stages';
 import { arena } from '../ui/arena';
 import { loadBattleArt } from '../ui/battle/art';
-import { elementFlash, flash } from '../ui/battle/effects';
-import { ENEMY_PLACES, EnemyView, HeroView, LONE_ENEMY, attackPlace, wait } from '../ui/battle/fighters';
+import { flash } from '../ui/battle/effects';
+import { ENEMY_PLACES, EnemyView, HeroView, LONE_ENEMY, attackPlace, burstHit, wait } from '../ui/battle/fighters';
 import { button } from '../ui/button';
 import { header } from '../ui/header';
 import { openPage } from '../ui/page';
@@ -63,10 +63,11 @@ export class BurstScene extends Scene {
     const front = this.enemies[0];
     if (this.playing || !front) return;
     this.playing = true;
-    const { element, burstEffect } = HEROES[this.from.id];
-    await this.hero.burst(attackPlace(front, 0), () => {
+    const { id } = this.from;
+    const { burstEffect } = HEROES[id];
+    await this.hero.burst(attackPlace(front, 0), (i) => {
       for (const enemy of this.enemies) {
-        elementFlash(this, element, enemy.x, enemy.middleY + 20, 300);
+        burstHit(this, id, enemy, i);
         flash(this, 'fx-hit', enemy.x, enemy.middleY, 120);
         enemy.hurt();
       }

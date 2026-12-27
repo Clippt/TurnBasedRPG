@@ -5,19 +5,86 @@ import { HEROES, elementIcon, type HeroId } from '../../heroes';
 import { bar } from '../bar';
 import { hero as idleHero } from '../hero';
 import { GOLD } from '../text';
-import { DEPTH, flash, floatText, ground } from './effects';
+import { DEPTH, elementFlash, flash, floatText, ground, wave } from './effects';
 
 /** Frame sizes of the battle sheets, for the loader. */
 export const HERO_FRAME = { frameWidth: 480, frameHeight: 730 };
 export const enemyFrame = (id: EnemyId) =>
   id === 'malakar' ? { frameWidth: 636, frameHeight: 693 } : { frameWidth: 572, frameHeight: 624 };
 
-/** Heroes with their own Burst sheet. */
-export const BURST_FRAME: Partial<Record<HeroId, { frameWidth: number; frameHeight: number }>> = {
-  dorran: { frameWidth: 745, frameHeight: 951 },
+interface Sheet {
+  frameWidth: number;
+  frameHeight: number;
+  /** Where the feet are in a frame, as a share of its size. */
+  feet: { x: number; y: number };
+}
+
+/** Which frames of a sheet show a normal attack. */
+interface AttackPoses {
+  start: number;
+  windup: readonly [number, number, number];
+  hits: readonly [number, number, number];
+  back: number;
+}
+
+const HERO_FEET = { x: 208 / 400, y: 292 / 304 };
+const HERO_POSES: AttackPoses = { start: 0, windup: [2, 3, 4], hits: [5, 6, 7], back: 9 };
+
+const ELDRIN_SHEET: Sheet = { frameWidth: 877, frameHeight: 865, feet: { x: 135 / 223, y: 206 / 220 } };
+
+/** Heroes whose normal attack has its own sheet, attack-<id>. The others attack with their battle sheet. */
+export const ATTACK_SHEETS: Partial<Record<HeroId, Sheet & AttackPoses>> = {
+  eldrin: { ...ELDRIN_SHEET, start: 0, windup: [1, 1, 1], hits: [2, 3, 4], back: 5 },
 };
-/** Where the feet are in a Burst frame. */
-const BURST_FEET = { x: 250 / 390, y: 440 / 498 };
+
+/** A leaping Burst, burst-<id>. The frames are: stand, raise, leap, drop, slam, burst out, two of settling, step back, stand. */
+interface BurstSheet extends Sheet {
+  /** The slam's middle, left of the feet. */
+  reach: number;
+  /** On the ground under the hero while the weapon goes up. */
+  circle: string;
+  /** Rising light around the hero. */
+  light?: string;
+  /** Around the raised weapon, `dx` right of the feet and `up` above them. */
+  flare: { key: string; dx: number; up: number };
+  impact: string;
+  dust?: string;
+  /** Rolls over the enemies after the slam. */
+  wave?: string;
+  /** Rises at every enemy with the last hit. */
+  splash?: string;
+}
+
+export const BURST_SHEETS: Partial<Record<HeroId, BurstSheet>> = {
+  dorran: {
+    frameWidth: 745,
+    frameHeight: 951,
+    feet: { x: 250 / 390, y: 440 / 498 },
+    reach: 78,
+    circle: 'burst-circle',
+    light: 'burst-light',
+    flare: { key: 'burst-flare', dx: 4, up: 322 },
+    impact: 'burst-star',
+    dust: 'burst-dust',
+  },
+  eldrin: {
+    ...ELDRIN_SHEET,
+    reach: 145,
+    circle: 'eldrin-circle',
+    flare: { key: 'eldrin-sword', dx: 30, up: 330 },
+    impact: 'eldrin-slash',
+    wave: 'eldrin-wave',
+    splash: 'eldrin-splash',
+  },
+};
+
+/** The attacker's element at an enemy hit by a Burst, and the hero's own splash with the last hit. */
+export function burstHit(scene: Scene, id: HeroId, enemy: EnemyView, index: number): void {
+  const { splash, wave: rolling } = BURST_SHEETS[id] ?? {};
+  if (rolling && index === 1) return; // the wave is passing over them
+  if (splash && index === HITS - 1) flash(scene, splash, enemy.x, enemy.middleY + 20, 330, 560);
+  else elementFlash(scene, HEROES[id].element, enemy.x, enemy.middleY + 20, 300);
+}
 
 /** Where enemies stand, measured from the ground line. */
 export const ENEMY_PLACES = [
@@ -77,7 +144,7 @@ export class HeroView {
     this.shadow = scene.add.graphics().fillStyle(0x0b121b, 0.4).fillEllipse(x, feetY - 4, 168, 34);
     this.standing = idleHero(scene, id, x, feetY, STANDING_SCALE).setDepth(feetY);
     // Both have the same feet and size: the sheet is drawn at half size to stay sharp.
-    this.sprite = scene.add.sprite(x, feetY, `battle-${id}`).setOrigin(208 / 400, 292 / 304).setScale(0.5).setDepth(feetY);
+    this.sprite = scene.add.sprite(x, feetY, `battle-${id}`).setOrigin(HERO_FEET.x, HERO_FEET.y).setScale(0.5).setDepth(feetY);
     this.rest();
   }
 
@@ -102,9 +169,9 @@ export class HeroView {
 
   /** Plays this hero's Burst at `place`. `onHit` is called for each hit, `onShield` when a team shield goes up. */
   async burst(place: Place, onHit: (index: number) => void, onShield?: () => void): Promise<void> {
-    const special = this.fighter.id in BURST_FRAME;
-    floatText(this.scene, this.x - 20, this.middleY - (special ? 230 : 150), 'BURST!', 52, GOLD);
-    if (special) return this.slam(place, onHit, onShield);
+    const sheet = BURST_SHEETS[this.fighter.id];
+    floatText(this.scene, this.x - 20, this.middleY - (sheet ? 230 : 150), 'BURST!', 52, GOLD);
+    if (sheet) return this.slam(sheet, place, onHit, onShield);
     onShield?.();
     return this.attack('burst', place, onHit);
   }
@@ -115,47 +182,59 @@ export class HeroView {
 
   /** Runs to `place`, swings, and returns. `onHit` is called for each hit. */
   async attack(action: 'attack' | 'burst', { x, feetY }: Place, onHit: (index: number) => void): Promise<void> {
-    const { scene, sprite, fighter } = this;
+    const { scene, fighter } = this;
     const times = hitTimes(fighter.id, action);
     const intro = action === 'burst' ? BURST_INTRO : 0;
     const windup = (times[0] ?? 0) - intro;
-    this.standing.setVisible(false);
-    sprite.setVisible(true).setFrame(action === 'burst' ? 3 : 0).setDepth(Math.max(this.feetY, feetY) + 1);
+    const own = ATTACK_SHEETS[fighter.id];
+    const poses = own ?? HERO_POSES;
+    const body = this.actor(own ? `attack-${fighter.id}` : `battle-${fighter.id}`, own?.feet ?? HERO_FEET, feetY);
+    body.setFrame(action === 'burst' ? poses.windup[1] : poses.start);
     if (intro) flash(scene, 'fx-ring', this.x, this.middleY, 300, intro + 150);
 
-    scene.tweens.add({ targets: sprite, x, y: feetY, delay: intro, duration: windup - 110, ease: 'Quad.inOut' });
-    after(scene, intro + windup * 0.3, () => sprite.setFrame(2));
-    after(scene, intro + windup * 0.55, () => sprite.setFrame(3));
-    after(scene, intro + windup - 70, () => sprite.setFrame(4));
+    scene.tweens.add({ targets: body, x, y: feetY, delay: intro, duration: windup - 110, ease: 'Quad.inOut' });
+    after(scene, intro + windup * 0.3, () => body.setFrame(poses.windup[0]));
+    after(scene, intro + windup * 0.55, () => body.setFrame(poses.windup[1]));
+    after(scene, intro + windup - 70, () => body.setFrame(poses.windup[2]));
     times.forEach((time, i) => {
       after(scene, time, () => {
-        sprite.setFrame(Math.min(5 + i, 7));
+        body.setFrame(poses.hits[i] ?? poses.hits[2]);
         onHit(i);
       });
     });
     await wait(scene, (times.at(-1) ?? 0) + 150);
-    sprite.setFrame(9);
-    scene.tweens.add({ targets: sprite, x: this.x, y: this.feetY, duration: 220, ease: 'Quad.inOut' });
+    body.setFrame(poses.back);
+    scene.tweens.add({ targets: body, x: this.x, y: this.feetY, duration: 220, ease: 'Quad.inOut' });
     await wait(scene, 230);
+    body.destroy();
     this.rest();
   }
 
-  /** Dorran's Burst: raises the mace, leaps to `place`, slams the ground and puts up the shield. */
-  private async slam({ x, feetY }: Place, onHit: (index: number) => void, onShield?: () => void): Promise<void> {
+  /** Hides the standing hero and puts a moving one in its place, in front of an enemy at `feetY`. */
+  private actor(texture: string, feet: Sheet['feet'], feetY: number): GameObjects.Sprite {
+    this.standing.setVisible(false);
+    this.sprite.setVisible(false);
+    return this.scene.add
+      .sprite(this.x, this.feetY, texture, 0)
+      .setOrigin(feet.x, feet.y)
+      .setScale(0.5)
+      .setDepth(Math.max(this.feetY, feetY) + 1);
+  }
+
+  /** Raises the weapon, leaps to `place` and slams the ground. Then the shield goes up or the wave rolls out. */
+  private async slam(sheet: BurstSheet, { x, feetY }: Place, onHit: (index: number) => void, onShield?: () => void): Promise<void> {
     const { scene } = this;
     const times = hitTimes(this.fighter.id, 'burst');
     const landing = times[0] ?? 0;
     const leap = 440;
-    this.standing.setVisible(false);
-    this.sprite.setVisible(false);
-    const body = scene.add.sprite(this.x, this.feetY, `burst-${this.fighter.id}`, 0).setOrigin(BURST_FEET.x, BURST_FEET.y).setScale(0.5);
-    body.setDepth(Math.max(this.feetY, feetY) + 1);
+    const body = this.actor(`burst-${this.fighter.id}`, sheet.feet, feetY);
+    const { flare } = sheet;
 
-    ground(scene, 'burst-circle', this.x, this.feetY - 6, 300, landing);
-    ground(scene, 'burst-light', this.x, this.feetY - 110, 190, landing);
+    ground(scene, sheet.circle, this.x, this.feetY - 6, 300, landing);
+    if (sheet.light) ground(scene, sheet.light, this.x, this.feetY - 110, 190, landing);
     after(scene, 120, () => {
       body.setFrame(1);
-      flash(scene, 'burst-flare', this.x + 4, this.feetY - 322, 190, 420);
+      flash(scene, flare.key, this.x + flare.dx, this.feetY - flare.up, 190, 420);
     });
     after(scene, leap, () => {
       body.setFrame(2);
@@ -175,19 +254,22 @@ export class HeroView {
       after(scene, time, () => {
         if (i === 0) {
           body.setFrame(4).setPosition(x, feetY);
-          ground(scene, 'burst-dust', x - 78, feetY - 14, 420, 520);
-          flash(scene, 'burst-star', x - 78, feetY - 40, 330, 420);
+          if (sheet.dust) ground(scene, sheet.dust, x - sheet.reach, feetY - 14, 420, 520);
+          flash(scene, sheet.impact, x - sheet.reach, feetY - 40, 330, 420);
+        } else if (i === 1 && sheet.wave) {
+          body.setFrame(5);
+          wave(scene, sheet.wave, x - sheet.reach, feetY + 10);
         }
         onHit(i);
       });
     });
 
     await wait(scene, (times.at(-1) ?? 0) + 170);
-    body.setFrame(5);
+    if (!sheet.wave) body.setFrame(5);
     onShield?.();
-    await wait(scene, 330);
+    await wait(scene, sheet.wave ? 220 : 330);
     body.setFrame(6);
-    await wait(scene, 330);
+    await wait(scene, sheet.wave ? 160 : 330);
     body.setFrame(7);
     await wait(scene, 130);
     body.setFrame(8);

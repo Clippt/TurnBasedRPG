@@ -29,6 +29,16 @@ export function ground(scene: Scene, key: string, x: number, y: number, size: nu
   scene.tweens.add({ targets: image, alpha: 0, delay: duration - 180, duration: 180, onComplete: () => image.destroy() });
 }
 
+/** Water rolling left from (x, bottom) over the enemies. The picture faces right, so it is mirrored. */
+export function wave(scene: Scene, key: string, x: number, bottom: number): void {
+  const image = scene.add.image(x + 60, bottom, key).setOrigin(0.5, 1).setFlipX(true).setDepth(DEPTH.effects - 1).setAlpha(0);
+  const scale = 460 / image.width;
+  image.setScale(scale * 0.7);
+  scene.tweens.add({ targets: image, alpha: 1, duration: 90 });
+  scene.tweens.add({ targets: image, x: x - 230, scale, duration: 520, ease: 'Sine.out' });
+  scene.tweens.add({ targets: image, alpha: 0, delay: 360, duration: 200, onComplete: () => image.destroy() });
+}
+
 /** The attacker's element at the target. */
 export function elementFlash(scene: Scene, element: Element, x: number, y: number, size: number): void {
   flash(scene, `fx-${element.toLowerCase()}`, x, y, size, 480);
