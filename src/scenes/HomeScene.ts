@@ -3,20 +3,12 @@ import { HEROES, NEW_HERO, type HeroId } from '../heroes';
 import { WIDTH, homeLayout, homeSpots, type HomeLayout, type Rect, type Spot } from '../layout';
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER_SHORT, nextStage } from '../stages';
-import { TEAM_SIZE, loadTeam, teamPower, type Team } from '../team';
+import { TEAM_SIZE, loadTeam, type Team } from '../team';
 import { bar } from '../ui/bar';
 import { hero } from '../ui/hero';
 import { openPage } from '../ui/page';
 import { pressable } from '../ui/press';
-import { GOLD, MUTED, NUMBER, label, left } from '../ui/text';
-import { toast } from '../ui/toast';
-
-/** Middle of each entry in the menu picture. Home is first and already open. */
-const MENU = [
-  { name: 'Story', x: 278 },
-  { name: 'Shop', x: 439 },
-  { name: 'Quests', x: 600 },
-];
+import { MUTED, NUMBER, label, left } from '../ui/text';
 
 export class HomeScene extends Scene {
   constructor() {
@@ -35,7 +27,6 @@ export class HomeScene extends Scene {
     this.addTeamPanel(layout.team, team);
     this.addHeroes(team, spots);
     this.addButtons(layout, team, leader);
-    this.addMenu(layout.menu, height);
   }
 
   /** Covers the screen with the arena, its stone circle (the middle of the picture) at `centerY`. */
@@ -74,10 +65,7 @@ export class HomeScene extends Scene {
 
   private addTeamPanel({ x, y }: Rect, team: Team): void {
     this.add.image(x, y, 'team-panel').setScale(0.5);
-    const count = label(this, 0, y - 36, `ACTIVE TEAM (${team.length}/${TEAM_SIZE})`, 22).setOrigin(0, 0.5);
-    const power = left(this, 0, y - 36, ` • Team Power: ${NUMBER.format(teamPower(team))}`, 22, GOLD);
-    count.x = x - (count.width + power.width) / 2;
-    power.x = count.x + count.width;
+    label(this, x, y - 36, `ACTIVE TEAM (${team.length}/${TEAM_SIZE})`, 22);
     team.forEach((id, i) => this.add.image(x - 107 + i * 71, y + 16, `portrait-${id}`).setDisplaySize(62, 62));
   }
 
@@ -128,14 +116,5 @@ export class HomeScene extends Scene {
     picture.x = -width / 2 + picture.displayWidth / 2;
     words.x = width / 2 - words.width / 2;
     pressable(this.add.container(area.x, area.y, [frame, picture, words]), area, onPress);
-  }
-
-  private addMenu({ x, y, width, height }: Rect, pageBottom: number): void {
-    this.add.graphics().fillStyle(0x121b28, 0.9).fillRect(0, y, WIDTH, pageBottom - y);
-    this.add.image(x, y, 'home-menu').setDisplaySize(width, height + 13);
-    for (const { name, x: center } of MENU) {
-      const area = { x: center, y, width: 156, height: 100 };
-      pressable(this.add.container(area.x, area.y), area, () => toast(this, `${name} is coming soon`));
-    }
   }
 }

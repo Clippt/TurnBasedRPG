@@ -36,27 +36,25 @@ export interface HomeLayout {
   play: Rect;
   editTeam: Rect;
   hero: Rect;
-  menu: Rect;
 }
 
 /** Follows the Home design, which fills 1280 units. Taller phones get more room between the blocks. */
 export function homeLayout(height: number): HomeLayout {
   const extra = height - MIN_HEIGHT;
   const x = WIDTH / 2;
-  const buttonY = 1054 + extra * 0.85;
+  const buttonY = 1118 + extra * 0.85;
   return {
     barY: 47 + extra * 0.1,
-    team: { x, y: 188 + extra * 0.25, width: 473, height: 130 },
-    play: { x, y: 912 + extra * 0.78, width: 600, height: 128 },
+    team: { x, y: 194 + extra * 0.25, width: 473, height: 130 },
+    play: { x, y: 962 + extra * 0.78, width: 600, height: 128 },
     editTeam: { x: 208, y: buttonY, width: 280, height: 88 },
     hero: { x: 512, y: buttonY, width: 280, height: 88 },
-    menu: { x, y: height - 62, width: WIDTH, height: 116 },
   };
 }
 
 /** Places for a team of `size` heroes on Home, leader first. */
 export function homeSpots(size: number, height: number): Spot[] {
-  const y = 750 + (height - MIN_HEIGHT) * 0.55;
+  const y = 782 + (height - MIN_HEIGHT) * 0.55;
   const leader = { feetY: y, scale: 0.36 };
   if (size <= 1) return [{ ...leader, x: 360, scale: 0.4 }].slice(0, size);
   if (size === 2) {

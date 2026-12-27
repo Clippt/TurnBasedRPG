@@ -8,7 +8,6 @@ const IMAGES = [
   'button-gold',
   'button-play',
   'button-steel',
-  'home-menu',
   'icon-helmet',
   'icon-team',
   'player-plate',
