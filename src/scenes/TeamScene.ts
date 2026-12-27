@@ -1,7 +1,7 @@
 import { Scene } from 'phaser';
 import { HEROES, HERO_IDS, NEW_HERO, type HeroId } from '../heroes';
 import { WIDTH, teamLayout, type Rect, type TeamLayout } from '../layout';
-import { TEAM_SIZE, loadTeam, saveTeam, teamPower, toggleHero, type Team } from '../team';
+import { TEAM_SIZE, loadTeam, saveTeam, setLeader, teamPower, toggleHero, type Team } from '../team';
 import { arena } from '../ui/arena';
 import { button } from '../ui/button';
 import { header } from '../ui/header';
@@ -45,15 +45,19 @@ export class TeamScene extends Scene {
     }).setAlpha(ready ? 1 : 0.45);
   }
 
+  private change(draft: Team): void {
+    this.scene.restart({ from: this.from, draft } satisfies TeamSceneData);
+  }
+
   private toggle(id: HeroId): void {
-    this.scene.restart({ from: this.from, draft: toggleHero(this.draft, id) } satisfies TeamSceneData);
+    this.change(toggleHero(this.draft, id));
   }
 
   private showDetail(id: HeroId): void {
     this.scene.start('Hero', { id, from: 'Team', team: { from: this.from, draft: this.draft } });
   }
 
-  private addTeam({ slots, feetY, summaryY }: TeamLayout): void {
+  private addTeam({ slots, leaders, feetY, summaryY }: TeamLayout): void {
     slots.forEach((slot, i) => {
       const id = this.draft[i];
       const ring = this.add.graphics();
@@ -65,12 +69,22 @@ export class TeamScene extends Scene {
       hero(this, id, slot.x, feetY, 0.235);
       const area = this.add.container(slot.x, slot.y);
       pressable(area, slot, () => this.toggle(id), () => this.showDetail(id));
-      if (i === 0) label(this, slot.x, slot.y - slot.height / 2 + 2, 'LEADER', 21, { color: '#fff3d1', backgroundColor: '#a3312a', padding: { x: 12, y: 4 } });
+      const place = leaders[i];
+      if (place) this.addLeaderControl(id, place, i === 0);
     });
 
     const power = left(this, 0, summaryY, `Team Power ${NUMBER.format(teamPower(this.draft))}`, 28, GOLD);
     power.x = WIDTH - 36 - power.width;
     left(this, 36, summaryY, `Team ${this.draft.length}/${TEAM_SIZE}`, 28);
+  }
+
+  private addLeaderControl(id: HeroId, area: Rect, leads: boolean): void {
+    const pill = this.add.graphics();
+    pill.fillStyle(leads ? 0xf3d08a : 0x26364a, leads ? 1 : 0.95).fillRoundedRect(-74, -20, 148, 40, 20);
+    pill.lineStyle(2, leads ? 0xfff3d1 : 0xe9b04f).strokeRoundedRect(-74, -20, 148, 40, 20);
+    const text = label(this, 0, 0, leads ? 'LEADER' : 'SET LEADER', 21, { color: leads ? '#2a1c08' : GOLD });
+    const control = this.add.container(area.x, area.y, [pill, text]);
+    if (!leads) pressable(control, area, () => this.change(setLeader(this.draft, id)));
   }
 
   private addList({ list, cards }: TeamLayout): void {

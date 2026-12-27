@@ -14,6 +14,11 @@ export function toggleHero(team: Team, id: HeroId): Team {
   return team.length < TEAM_SIZE ? [...team, id] : team;
 }
 
+/** Moves a member to the front, which makes them the leader. The others keep their order. */
+export function setLeader(team: Team, id: HeroId): Team {
+  return team.includes(id) ? [id, ...team.filter((member) => member !== id)] : team;
+}
+
 /** One number for comparing teams: a tenth of HP, plus attack and defense. */
 export function teamPower(team: Team): number {
   return team.reduce((sum, id) => {
@@ -44,11 +49,6 @@ export function loadTeam(): Team {
   } catch {
     return parseTeam(inMemory);
   }
-}
-
-/** The hero shown on Home. A saved team always has one. */
-export function teamLeader(): HeroId {
-  return loadTeam()[0] ?? 'dorran';
 }
 
 export function saveTeam(team: Team): void {

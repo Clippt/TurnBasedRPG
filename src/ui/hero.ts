@@ -2,8 +2,8 @@ import { Scenes, type GameObjects, type Scene } from 'phaser';
 import { HEROES, type HeroId } from '../heroes';
 import { HERO_HEIGHT, HERO_WIDTH, idleOffset } from '../idle';
 
-const COLUMNS = 20;
-const ROWS = 23;
+const COLUMNS = 40;
+const ROWS = 46;
 /** The middle of the hero's feet in the picture. */
 const FEET = { x: 416, y: 912 };
 

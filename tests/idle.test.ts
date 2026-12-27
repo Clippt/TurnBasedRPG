@@ -3,11 +3,13 @@ import { IDLE_PERIOD, idleOffset } from '../src/idle';
 
 const times = Array.from({ length: 24 }, (_, i) => (i * IDLE_PERIOD) / 24);
 
-it('keeps the feet planted', () => {
+it('keeps the legs still', () => {
   for (const t of times) {
-    for (const x of [320, 420, 560]) {
-      const { dx, dy } = idleOffset(x, 900, t);
-      expect(Math.hypot(dx, dy)).toBeLessThan(0.5);
+    for (let x = 260; x <= 620; x += 40) {
+      for (let y = 600; y <= 920; y += 40) {
+        const { dx, dy } = idleOffset(x, y, t);
+        expect(Math.hypot(dx, dy)).toBeLessThan(0.01);
+      }
     }
   }
 });

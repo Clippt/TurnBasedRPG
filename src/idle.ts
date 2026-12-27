@@ -20,8 +20,8 @@ export function idleOffset(x: number, y: number, time: number): { dx: number; dy
   /** The same wave, arriving later: loose parts follow the body. */
   const late = (delay: number) => Math.sin(phase - delay);
 
-  // The body rises and leans from the knees up; the feet stay planted.
-  const body = ramp(y, 800, 380);
+  // Only the upper body moves. Everything below the hips stays still, cape included.
+  const body = ramp(y, 590, 380);
   let dy = -18 * breath * body;
   let dx = 8 * late(0.8) * body;
 
@@ -30,15 +30,13 @@ export function idleOffset(x: number, y: number, time: number): { dx: number; dy
   dy += -6 * late(0.6) * ramp(y, 250, 170);
 
   // The shield hangs on the arm and lags behind.
-  dy += 10 * late(0.4) * ramp(x, 500, 600) * ramp(y, 240, 320) * ramp(y, 780, 700);
+  dy += 10 * late(0.4) * ramp(x, 500, 600) * ramp(y, 240, 320) * ramp(y, 590, 480);
 
   // The weapon swings from the hand at (260, 560).
-  const weapon = 0.075 * late(1) * ramp(x, 265, 200) * ramp(y, 540, 600);
+  // Its edge moves left further down, so the cape beside it stays still.
+  const edge = 250 - 0.3 * Math.max(0, y - 640);
+  const weapon = 0.075 * late(1) * ramp(x, edge, edge - 35) * ramp(y, 540, 600);
   dx += -(y - 560) * weapon;
   dy += (x - 260) * weapon;
-
-  // The cape's loose corners sway on both sides of the legs.
-  const cape = ramp(y, 640, 840) * (ramp(x, 320, 260) * ramp(x, 200, 235) + ramp(x, 640, 710));
-  dx += 20 * late(1.5) * cape;
   return { dx, dy };
 }

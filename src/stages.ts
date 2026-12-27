@@ -11,6 +11,8 @@ export interface Stage {
 }
 
 export const CHAPTER = 'Chapter 1: Journey to the Earth Palace';
+/** Shorter, for the top bar on Home. */
+export const CHAPTER_SHORT = ['Chapter 1:', 'The Earth Palace'] as const;
 
 export const STAGES: readonly Stage[] = [
   { id: 1, name: 'Fire Forest', card: 'stage-1', difficulty: 'Normal', energy: 5, exp: 100, coins: 250 },
@@ -26,6 +28,11 @@ export const STAGES: readonly Stage[] = [
     coins: 500,
   },
 ];
+
+/** The first stage that is not cleared yet, or the last one when all are. */
+export function nextStage(stars: Readonly<Record<number, number>>): Stage | undefined {
+  return STAGES.find(({ id }) => !(id in stars)) ?? STAGES.at(-1);
+}
 
 export function progressLabel(cleared: number, total: number): [string, string] {
   const left = total - cleared;

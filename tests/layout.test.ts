@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS, HEROES, HERO_IDS, STAT_BAR_MAX, heroesOf, type Stats } from '../src/heroes';
-import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, designHeight, heroLayout, homeLayout, stageSelectLayout, teamLayout, type Rect } from '../src/layout';
+import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, designHeight, heroLayout, homeLayout, homeSpots, stageSelectLayout, teamLayout, type Rect } from '../src/layout';
 
 const top = (r: Rect) => r.y - r.height / 2;
 const bottom = (r: Rect) => r.y + r.height / 2;
@@ -26,12 +26,13 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const hero = heroLayout(height);
   const heroColumn = [hero.back, hero.status, hero.list];
   const team = teamLayout(height);
-  const teamColumn = [team.back, team.slots[0]!, team.list, team.save];
-  const controls = [home.play, home.editTeam, home.hero, stages.back, stages.editTeam];
+  const teamColumn = [team.back, team.leaders[0]!, team.slots[0]!, team.list, team.save];
+  const homeColumn = [home.team, home.play, home.editTeam, home.menu];
+  const controls = [home.play, home.editTeam, home.hero, home.menu, stages.back, stages.editTeam];
   const column = [stages.back, stages.map, ...stages.cards, stages.team];
 
   it('keeps every control on screen', () => {
-    for (const r of [...controls, ...hero.filters, ...hero.cards, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots]) {
+    for (const r of [...controls, ...hero.filters, ...hero.cards, ...homeColumn, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots, ...team.leaders]) {
       expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width / 2).toBeLessThanOrEqual(WIDTH);
       expect(top(r)).toBeGreaterThanOrEqual(0);
@@ -43,6 +44,17 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
     for (const r of controls) expect(r.height / 2).toBeGreaterThanOrEqual(44);
   });
 
+  it.each([1, 2, 3, 4])('has room on Home for a team of %i', (size) => {
+    const spots = homeSpots(size, height);
+    expect(spots).toHaveLength(size);
+    for (const { x, feetY, scale } of spots) {
+      expect(feetY - 976 * scale - 80).toBeGreaterThan(bottom(home.team)); // the tallest hero and the name tag
+      expect(feetY + 30).toBeLessThan(top(home.play));
+      expect(x).toBeGreaterThan(90);
+      expect(x).toBeLessThan(WIDTH - 90);
+    }
+  });
+
   it('keeps the hero list inside its panel, below the filters', () => {
     const [first, last] = [hero.cards[0]!, hero.cards[7]!];
     expect(bottom(hero.filters[0]!)).toBeLessThan(top(first));
@@ -51,10 +63,9 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   });
 
   it('does not overlap controls', () => {
-    expect(home.playerY + 46).toBeLessThan(top(home.namePlate));
     expect(bottom(home.play)).toBeLessThan(top(home.editTeam));
     expect(home.editTeam.x + home.editTeam.width / 2).toBeLessThan(home.hero.x - home.hero.width / 2);
-    for (const list of [column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0), hero.cards.filter((_, i) => i % 4 === 0)]) {
+    for (const list of [homeColumn, column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0), hero.cards.filter((_, i) => i % 4 === 0)]) {
       list.slice(1).forEach((r, i) => expect(bottom(list[i]!)).toBeLessThan(top(r)));
     }
   });

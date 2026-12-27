@@ -22,27 +22,55 @@ export interface Rect {
   height: number;
 }
 
-export interface HomeLayout {
-  /** Middle of the player panel, at the same height as on Stage Select. */
-  playerY: number;
-  namePlate: Rect;
+/** Where a team member stands. Heroes further back are smaller and higher up. */
+export interface Spot {
+  x: number;
   feetY: number;
+  scale: number;
+}
+
+export interface HomeLayout {
+  /** Middle of the row in the top bar. The bar ends 46 below it. */
+  barY: number;
+  team: Rect;
   play: Rect;
   editTeam: Rect;
   hero: Rect;
+  menu: Rect;
 }
 
+/** Follows the Home design, which fills 1280 units. Taller phones get more room between the blocks. */
 export function homeLayout(height: number): HomeLayout {
-  const shift = (height - BASE_HEIGHT) / 2;
+  const extra = height - MIN_HEIGHT;
   const x = WIDTH / 2;
+  const buttonY = 1054 + extra * 0.85;
   return {
-    playerY: stageSelectLayout(height).headerY,
-    namePlate: { x, y: 242 + shift, width: 270, height: 76 },
-    feetY: 730 + shift,
-    play: { x, y: 943 + shift, width: 620, height: 136 },
-    editTeam: { x: 206, y: 1098 + shift, width: 290, height: 100 },
-    hero: { x: 514, y: 1098 + shift, width: 290, height: 100 },
+    barY: 47 + extra * 0.1,
+    team: { x, y: 188 + extra * 0.25, width: 473, height: 130 },
+    play: { x, y: 912 + extra * 0.78, width: 600, height: 128 },
+    editTeam: { x: 208, y: buttonY, width: 280, height: 88 },
+    hero: { x: 512, y: buttonY, width: 280, height: 88 },
+    menu: { x, y: height - 62, width: WIDTH, height: 116 },
   };
+}
+
+/** Places for a team of `size` heroes on Home, leader first. */
+export function homeSpots(size: number, height: number): Spot[] {
+  const y = 750 + (height - MIN_HEIGHT) * 0.55;
+  const leader = { feetY: y, scale: 0.36 };
+  if (size <= 1) return [{ ...leader, x: 360, scale: 0.4 }].slice(0, size);
+  if (size === 2) {
+    return [
+      { ...leader, x: 470 },
+      { x: 215, feetY: y - 33, scale: 0.32 },
+    ];
+  }
+  return [
+    { ...leader, x: 436 },
+    { x: 262, feetY: y - 33, scale: 0.31 },
+    { x: 614, feetY: y - 38, scale: 0.29 },
+    { x: 108, feetY: y - 71, scale: 0.28 },
+  ].slice(0, size);
 }
 
 export interface StageSelectLayout {
@@ -113,6 +141,8 @@ export interface TeamLayout {
   back: Rect;
   feetY: number;
   slots: Rect[];
+  /** Above each hero: the leader's tag, or the button that makes them leader. */
+  leaders: Rect[];
   summaryY: number;
   list: Rect;
   cards: Rect[];
@@ -128,6 +158,7 @@ export function teamLayout(height: number): TeamLayout {
     back: { x: 58, y: 62 + gap, width: 88, height: 88 },
     feetY,
     slots: Array.from({ length: 4 }, (_, i) => ({ x: 102 + i * 172, y: feetY - 108, width: 168, height: 240 })),
+    leaders: Array.from({ length: 4 }, (_, i) => ({ x: 102 + i * 172, y: feetY - 274, width: 168, height: 88 })),
     summaryY: 520 + gap * 2.5,
     list,
     cards: Array.from({ length: 8 }, (_, i) => ({

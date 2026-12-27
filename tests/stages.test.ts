@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { stageSelectLayout } from '../src/layout';
-import { STAGES, progressLabel } from '../src/stages';
+import { STAGES, nextStage, progressLabel } from '../src/stages';
 
 it('describes chapter progress', () => {
   expect(progressLabel(2, 3).join('')).toBe('Chapter Progress: 2/3 Clear • 1 Stage Remaining');
@@ -12,4 +12,10 @@ it('describes chapter progress', () => {
 it('has a card image and a place on the page for every stage', () => {
   expect(stageSelectLayout(1400).cards).toHaveLength(STAGES.length);
   for (const { card } of STAGES) expect(existsSync(`public/assets/${card}.webp`), card).toBe(true);
+});
+
+it('offers the first stage that is not cleared', () => {
+  expect(nextStage({})?.id).toBe(1);
+  expect(nextStage({ 1: 3 })?.id).toBe(2);
+  expect(nextStage({ 1: 3, 2: 1, 3: 2 })?.id).toBe(3);
 });
