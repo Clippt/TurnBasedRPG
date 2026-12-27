@@ -6,8 +6,6 @@ export const SAMPLE_PLAYER = {
   /** A new player starts at level 1 with no progress. */
   level: 1,
   levelProgress: 0,
-  energy: 42,
-  maxEnergy: 60,
   coins: 25400,
   gems: 1500,
 };

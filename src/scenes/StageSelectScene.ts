@@ -1,11 +1,12 @@
 import { Scene, type GameObjects } from 'phaser';
+import { MAX_ENERGY, loadEnergy, nextEnergyIn, spendEnergy } from '../energy';
 import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../layout';
 import { loadCleared, lockedBy } from '../progress';
-import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
 import { TEAM_SIZE, loadTeam } from '../team';
 import { pressable } from '../ui/press';
 import { GOLD, MUTED, label, left } from '../ui/text';
+import { dialog } from '../ui/dialog';
 import { openPage } from '../ui/page';
 import { toast } from '../ui/toast';
 
@@ -54,15 +55,46 @@ export class StageSelectScene extends Scene {
   }
 
   private addEnergy(y: number): void {
-    const { energy, maxEnergy } = SAMPLE_PLAYER;
     const end = WIDTH - 18;
-    const amount = left(this, end - 18, y, `${energy}/${maxEnergy}`, 27).setOrigin(1, 0.5).setDepth(1);
+    const amount = left(this, end - 18, y, `${MAX_ENERGY}/${MAX_ENERGY}`, 27).setOrigin(1, 0.5).setDepth(1);
     const name = left(this, amount.x - amount.width - 8, y, 'Energy', 23, MUTED).setOrigin(1, 0.5).setDepth(1);
     const start = name.x - name.width - 50;
     const pill = this.add.graphics();
     pill.fillStyle(0x1b2838).fillRoundedRect(start, y - 26, end - start, 52, 26);
     pill.lineStyle(2, 0x4a6076).strokeRoundedRect(start, y - 26, end - start, 52, 26);
     this.add.image(start + 28, y, 'icon-energy');
+
+    const next = label(this, (start + end) / 2, y + 40, '', 18, { color: MUTED });
+    const refresh = () => {
+      const energy = loadEnergy();
+      const time = nextEnergyIn(energy);
+      amount.setText(`${energy.amount}/${MAX_ENERGY}`);
+      next.setText(time ? `+1 in ${time}` : '');
+    };
+    refresh();
+    this.time.addEvent({ delay: 1000, loop: true, callback: refresh });
+  }
+
+  /** Says what the battle costs before it starts. */
+  private confirm(stage: Stage): void {
+    const { amount } = loadEnergy();
+    const cost = stage.energy;
+    if (amount < cost) {
+      const window = dialog(this, 'LOW ENERGY', `Stage ${stage.id} needs ${cost} Energy, you have ${amount}\nEnergy comes back over time`, [
+        { text: 'OK', skin: 'gold', onPress: () => window.destroy() },
+      ]);
+      return;
+    }
+    const window = dialog(this, `STAGE ${stage.id}`, `This battle uses ${cost} Energy\nEnergy after: ${amount - cost}/${MAX_ENERGY}`, [
+      {
+        text: 'Challenge',
+        skin: 'gold',
+        onPress: () => {
+          if (spendEnergy(cost)) this.scene.start('Battle', { stageId: stage.id });
+        },
+      },
+      { text: 'Cancel', skin: 'steel', onPress: () => window.destroy() },
+    ]);
   }
 
   private addMap({ x, y }: Rect, cleared: number): void {
@@ -118,8 +150,7 @@ export class StageSelectScene extends Scene {
       this.addLockedButton(596, rowY, lock);
       return;
     }
-    const act = () => this.scene.start('Battle', { stageId: stage.id });
-    this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, act);
+    this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, () => this.confirm(stage));
   }
 
   /** Takes the place of CHALLENGE. Tapping it says which stage to win first. */

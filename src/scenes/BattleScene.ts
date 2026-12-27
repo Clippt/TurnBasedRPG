@@ -1,6 +1,7 @@
 import { Input, Scene, type GameObjects } from 'phaser';
 import { Battle, FULL_BURST, autoAction, type Action, type EnemyFighter, type HeroFighter } from '../battle';
 import { ENEMIES } from '../enemies';
+import { loadEnergy, spendEnergy } from '../energy';
 import { HEROES } from '../heroes';
 import { MIN_HEIGHT, WIDTH, battleLayout, type BattleLayout } from '../layout';
 import { markCleared } from '../progress';
@@ -11,7 +12,8 @@ import { loadBattleArt } from '../ui/battle/art';
 import { DEPTH, elementFlash, floatText, showHit } from '../ui/battle/effects';
 import { ENEMY_PLACES, EnemyView, HeroView, LONE_ENEMY, attackPlace, hitTimes, wait } from '../ui/battle/fighters';
 import { HeroPanel, emptyPanel } from '../ui/battle/heroPanel';
-import { BossPanel, dialog, hudButton } from '../ui/battle/hud';
+import { BossPanel, hudButton } from '../ui/battle/hud';
+import { dialog, type Choice } from '../ui/dialog';
 import { openPage } from '../ui/page';
 import { GOLD, MUTED, label } from '../ui/text';
 
@@ -373,13 +375,24 @@ export class BattleScene extends Scene {
     else this.tweens.resumeAll();
   }
 
-  private readonly retry = () => this.scene.start('Battle', { stageId: this.stageId } satisfies BattleSceneData);
+  /** A button that starts this stage again, and the line that says what it costs. Without enough energy there is no button. */
+  private again(text: string, skin: Choice['skin']): { choices: Choice[]; note: string } {
+    const cost = this.battle.stage.energy;
+    const { amount } = loadEnergy();
+    if (amount < cost) return { choices: [], note: `Not enough energy to play again (${amount}/${cost})` };
+    const onPress = () => {
+      if (spendEnergy(cost)) this.scene.start('Battle', { stageId: this.stageId } satisfies BattleSceneData);
+    };
+    return { choices: [{ text, skin, onPress }], note: `${text} uses ${cost} Energy (you have ${amount})` };
+  }
+
   private readonly leave = () => this.scene.start('StageSelect');
 
   private openMenu(): void {
     if (this.paused || this.battle.outcome) return;
     this.setPaused(true);
-    const menu = dialog(this, 'PAUSED', 'Leaving loses this battle', [
+    const restart = this.again('Restart', 'steel');
+    const menu = dialog(this, 'PAUSED', `Leaving loses this battle\n${restart.note}`, [
       {
         text: 'Resume',
         skin: 'gold',
@@ -388,7 +401,7 @@ export class BattleScene extends Scene {
           this.setPaused(false);
         },
       },
-      { text: 'Restart', skin: 'steel', onPress: this.retry },
+      ...restart.choices,
       { text: 'Leave Battle', skin: 'steel', onPress: this.leave },
     ]);
   }
@@ -400,13 +413,15 @@ export class BattleScene extends Scene {
     if (outcome === 'victory') markCleared(stage.id);
     this.time.delayedCall(500, () => {
       if (outcome === 'victory') {
-        dialog(this, 'VICTORY', `Stage ${stage.id}: ${stage.name}`, [
+        const again = this.again('Play Again', 'gold');
+        dialog(this, 'VICTORY', `Stage ${stage.id}: ${stage.name}\n${again.note}`, [
           { text: 'Continue', skin: 'gold', onPress: this.leave },
-          { text: 'Play Again', skin: 'gold', onPress: this.retry },
+          ...again.choices,
         ]);
       } else {
-        dialog(this, 'DEFEAT', 'All heroes are down', [
-          { text: 'Try Again', skin: 'gold', onPress: this.retry },
+        const again = this.again('Try Again', 'gold');
+        dialog(this, 'DEFEAT', `All heroes are down\n${again.note}`, [
+          ...again.choices,
           { text: 'Leave Battle', skin: 'steel', onPress: this.leave },
         ]);
       }
