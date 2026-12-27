@@ -4,7 +4,8 @@ import { ENEMIES, type EnemyId } from '../../enemies';
 import { HEROES, elementIcon, type HeroId } from '../../heroes';
 import { bar } from '../bar';
 import { hero as idleHero } from '../hero';
-import { DEPTH, flash, ground } from './effects';
+import { GOLD } from '../text';
+import { DEPTH, flash, floatText, ground } from './effects';
 
 /** Frame sizes of the battle sheets, for the loader. */
 export const HERO_FRAME = { frameWidth: 480, frameHeight: 730 };
@@ -17,6 +18,23 @@ export const BURST_FRAME: Partial<Record<HeroId, { frameWidth: number; frameHeig
 };
 /** Where the feet are in a Burst frame. */
 const BURST_FEET = { x: 250 / 390, y: 440 / 498 };
+
+/** Where enemies stand, measured from the ground line. */
+export const ENEMY_PLACES = [
+  { x: 130, up: 20 },
+  { x: 225, up: 220 },
+];
+export const LONE_ENEMY = { x: 180, up: 70 };
+
+interface Place {
+  x: number;
+  feetY: number;
+}
+
+/** Where a hero stands to hit this enemy. `order` keeps heroes a little apart when they attack together. */
+export function attackPlace(enemy: EnemyView, order: number): Place {
+  return { x: enemy.x + enemy.height * 0.6 + order * 34, feetY: enemy.feetY + 8 - order * 30 };
+}
 
 /** The standing picture is 920 tall or more, the sheet's heroes about 552. */
 const STANDING_SCALE = 0.3;
@@ -82,8 +100,21 @@ export class HeroView {
     flash(this.scene, 'fx-shield', this.x - 30, this.middleY, 170, 700);
   }
 
-  /** Runs to (x, feetY), swings, and returns. `onHit` is called for each hit. */
-  async attack(action: 'attack' | 'burst', x: number, feetY: number, onHit: (index: number) => void): Promise<void> {
+  /** Plays this hero's Burst at `place`. `onHit` is called for each hit, `onShield` when a team shield goes up. */
+  async burst(place: Place, onHit: (index: number) => void, onShield?: () => void): Promise<void> {
+    const special = this.fighter.id in BURST_FRAME;
+    floatText(this.scene, this.x - 20, this.middleY - (special ? 230 : 150), 'BURST!', 52, GOLD);
+    if (special) return this.slam(place, onHit, onShield);
+    onShield?.();
+    return this.attack('burst', place, onHit);
+  }
+
+  defenseUp(x = this.x): void {
+    floatText(this.scene, x, this.middleY, 'DEFENSE UP', 28, '#8fd0ff');
+  }
+
+  /** Runs to `place`, swings, and returns. `onHit` is called for each hit. */
+  async attack(action: 'attack' | 'burst', { x, feetY }: Place, onHit: (index: number) => void): Promise<void> {
     const { scene, sprite, fighter } = this;
     const times = hitTimes(fighter.id, action);
     const intro = action === 'burst' ? BURST_INTRO : 0;
@@ -109,11 +140,8 @@ export class HeroView {
     this.rest();
   }
 
-  /**
-   * Dorran's Burst: raises the mace, leaps to (x, feetY), slams the ground and puts up the shield.
-   * `onHit` is called for each hit, `onShield` when the shield appears.
-   */
-  async slam(x: number, feetY: number, onHit: (index: number) => void, onShield: () => void): Promise<void> {
+  /** Dorran's Burst: raises the mace, leaps to `place`, slams the ground and puts up the shield. */
+  private async slam({ x, feetY }: Place, onHit: (index: number) => void, onShield?: () => void): Promise<void> {
     const { scene } = this;
     const times = hitTimes(this.fighter.id, 'burst');
     const landing = times[0] ?? 0;
@@ -156,7 +184,7 @@ export class HeroView {
 
     await wait(scene, (times.at(-1) ?? 0) + 170);
     body.setFrame(5);
-    onShield();
+    onShield?.();
     await wait(scene, 330);
     body.setFrame(6);
     await wait(scene, 330);
@@ -201,6 +229,7 @@ export class EnemyView {
     readonly fighter: EnemyFighter,
     readonly x: number,
     readonly feetY: number,
+    private readonly showLife = true,
   ) {
     const { id } = fighter;
     const boss = 'boss' in ENEMIES[id];
@@ -225,7 +254,7 @@ export class EnemyView {
     this.life?.destroy();
     this.life = undefined;
     const alive = fighter.hp > 0;
-    if (alive && !('boss' in ENEMIES[fighter.id])) {
+    if (alive && this.showLife && !('boss' in ENEMIES[fighter.id])) {
       const y = this.feetY - this.height - 24;
       const line = bar(scene, x - 40, y, 104, 12, fighter.hp / fighter.maxHp, 0xe8604c);
       this.life = scene.add.container(0, 0, [line, scene.add.image(x - 56, y, elementIcon(fighter)).setDisplaySize(32, 32)]).setDepth(DEPTH.effects - 1);

@@ -7,8 +7,9 @@ import { markCleared } from '../progress';
 import { STAGES } from '../stages';
 import { loadTeam } from '../team';
 import { arena } from '../ui/arena';
+import { loadBattleArt } from '../ui/battle/art';
 import { DEPTH, elementFlash, floatText, showHit } from '../ui/battle/effects';
-import { BURST_FRAME, EnemyView, HERO_FRAME, HeroView, enemyFrame, hitTimes, wait } from '../ui/battle/fighters';
+import { ENEMY_PLACES, EnemyView, HeroView, LONE_ENEMY, attackPlace, hitTimes, wait } from '../ui/battle/fighters';
 import { HeroPanel, emptyPanel } from '../ui/battle/heroPanel';
 import { BossPanel, dialog, hudButton } from '../ui/battle/hud';
 import { openPage } from '../ui/page';
@@ -27,11 +28,6 @@ const HERO_PLACES = [
   { x: 420, up: 220 },
   { x: 550, up: 330 },
 ];
-const ENEMY_PLACES = [
-  { x: 130, up: 20 },
-  { x: 225, up: 220 },
-];
-const ALONE = { x: 180, up: 70 };
 
 /** A drag of this many canvas pixels on a hero panel counts as a swipe. */
 const SWIPE = 80;
@@ -43,8 +39,6 @@ const IMAGES = [
   'battle-fire', 'battle-water', 'battle-wind', 'battle-earth', 'element-fire', 'element-wind',
   'fx-fire', 'fx-water', 'fx-wind', 'fx-earth', 'fx-spark', 'fx-critical', 'fx-shield', 'fx-hit', 'fx-ring',
 ];
-/** Light and dust for a hero with their own Burst sheet. */
-const BURST_IMAGES = ['burst-star', 'burst-circle', 'burst-light', 'burst-dome', 'burst-dust', 'burst-flare'];
 
 export class BattleScene extends Scene {
   private stageId = 1;
@@ -89,21 +83,9 @@ export class BattleScene extends Scene {
     this.speed = this.registry.get('battle.speed') === 2 ? 2 : 1;
   }
 
-  /** Battle pictures are large, so they load when a battle opens. Phaser keeps them for the next one. */
   preload(): void {
-    const height = openPage(this);
-    const text = label(this, WIDTH / 2, height / 2, 'Loading...', 34, { color: MUTED });
-    this.load.once('complete', () => text.destroy());
-    this.load.setPath('assets/');
-    for (const key of IMAGES) this.load.image(key, `${key}.webp`);
-    for (const { id } of this.battle.heroes) {
-      this.load.spritesheet(`battle-${id}`, `battle-${id}.webp`, HERO_FRAME);
-      const frame = BURST_FRAME[id];
-      if (!frame) continue;
-      this.load.spritesheet(`burst-${id}`, `burst-${id}.webp`, frame);
-      for (const key of BURST_IMAGES) this.load.image(key, `${key}.webp`);
-    }
-    for (const id of new Set(this.battle.stage.waves.flat())) this.load.spritesheet(`battle-${id}`, `battle-${id}.webp`, enemyFrame(id));
+    openPage(this);
+    loadBattleArt(this, IMAGES, this.battle.heroes.map(({ id }) => id), this.battle.stage.waves.flat());
   }
 
   create(): void {
@@ -198,7 +180,7 @@ export class BattleScene extends Scene {
     this.bossPanel = undefined;
     this.target = undefined;
     this.enemies = battle.enemies.map((fighter, i) => {
-      const { x, up } = battle.enemies.length === 1 ? ALONE : (ENEMY_PLACES[i] ?? ALONE);
+      const { x, up } = battle.enemies.length === 1 ? LONE_ENEMY : (ENEMY_PLACES[i] ?? LONE_ENEMY);
       const view = new EnemyView(this, fighter, x, layout.groundY - up);
       if (fighter.hp <= 0) view.fall();
       if ('boss' in ENEMIES[fighter.id]) this.bossPanel = new BossPanel(this, layout.boss, fighter);
@@ -297,18 +279,15 @@ export class BattleScene extends Scene {
 
     const start = this.clock;
     const times = hitTimes(id, action);
-    const slam = action === 'burst' && id in BURST_FRAME;
-    if (action === 'burst') floatText(this, view.x - 20, view.middleY - (slam ? 230 : 150), 'BURST!', 52, GOLD);
     const showShield = () => {
       for (const hero of this.heroes) {
         if (hero.fighter.hp <= 0) continue;
         if (hero !== view) hero.shield();
-        floatText(this, hero === view ? first.x + 150 : hero.x, hero.middleY, 'DEFENSE UP', 28, '#8fd0ff');
+        hero.defenseUp(hero === view ? first.x + 150 : hero.x);
       }
     };
     // Sparks compare the planned times, so a slow phone does not change them.
-    const order = this.heroes.indexOf(view); // stand a little apart when attacking together
-    const place = { x: first.x + first.height * 0.6 + order * 34, feetY: first.feetY + 8 - order * 30 };
+    const place = attackPlace(first, this.heroes.indexOf(view));
     const onHit = (i: number) => {
       for (const target of targets) {
         const hit = battle.hit(view.fighter, target.fighter, action, start + (times[i] ?? 0));
@@ -324,8 +303,8 @@ export class BattleScene extends Scene {
       this.refresh();
       this.showTarget();
     };
-    if (slam) await view.slam(place.x, place.feetY, onHit, showShield);
-    else await view.attack(action, place.x, place.feetY, onHit);
+    if (action === 'burst') await view.burst(place, onHit, HEROES[id].burstEffect.shieldTurns ? showShield : undefined);
+    else await view.attack(action, place, onHit);
   }
 
   private async enemyTurn(): Promise<void> {

@@ -106,12 +106,24 @@ export class HeroScene extends Scene {
       left(this, end, y, NUMBER.format(who.base[key]), 20).setOrigin(1, 0.5);
     });
 
-    this.add.image(start + 10, top + 210, 'icon-burst').setDisplaySize(26, 25);
-    left(this, start + 28, top + 210, 'BURST', 20, GOLD);
-    left(this, start, top + 222, who.burst, 19)
-      .setOrigin(0)
-      .setLineSpacing(-3)
-      .setWordWrapWidth(end - start);
+    this.addBurst(who, { x: area.x, y: top + 244, width: area.width - 24, height: 96 }, start);
+  }
+
+  /** The whole Burst box is the button, so it is easy to hit. */
+  private addBurst(who: Hero, area: Rect, start: number): void {
+    const x = start - area.x;
+    const right = area.width / 2 - 8;
+    const pill = this.add.graphics();
+    pill.fillStyle(0xe9b04f).fillRoundedRect(right - 74, -48, 74, 28, 14);
+    pill.fillStyle(0x2a1c08).fillTriangle(right - 62, -41, right - 62, -27, right - 51, -34);
+    const parts = [
+      this.add.image(x + 10, -34, 'icon-burst').setDisplaySize(26, 25),
+      left(this, x + 28, -34, 'BURST', 20, GOLD),
+      pill,
+      left(this, right - 46, -34, 'VIEW', 19, '#2a1c08'),
+      left(this, x, -20, who.burst, 19).setOrigin(0).setLineSpacing(-3).setWordWrapWidth(area.width - 16),
+    ];
+    pressable(this.add.container(area.x, area.y, parts), area, () => this.scene.start('Burst', this.view));
   }
 
   private addList({ list, filters, cards, hintY }: HeroLayout): void {

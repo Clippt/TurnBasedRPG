@@ -3,6 +3,7 @@ import { AUTO, Game, Scale } from 'phaser';
 import { RESOLUTION, WIDTH, designHeight } from './layout';
 import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
+import { BurstScene } from './scenes/BurstScene';
 import { HeroScene } from './scenes/HeroScene';
 import { HomeScene } from './scenes/HomeScene';
 import { StageSelectScene } from './scenes/StageSelectScene';
@@ -20,7 +21,7 @@ async function start(): Promise<void> {
     parent: 'game',
     backgroundColor: '#15202a',
     scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH, width: canvasWidth, height: canvasHeight() },
-    scene: [BootScene, HomeScene, StageSelectScene, HeroScene, TeamScene, BattleScene],
+    scene: [BootScene, HomeScene, StageSelectScene, HeroScene, TeamScene, BattleScene, BurstScene],
   });
 
   // Rotating the phone or resizing the window changes the design height, so lay the open screen out again.

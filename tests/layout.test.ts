@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS, HEROES, HERO_IDS, STAT_BAR_MAX, heroesOf, type Stats } from '../src/heroes';
-import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, battleLayout, designHeight, heroLayout, homeLayout, homeSpots, stageSelectLayout, teamLayout, type Rect } from '../src/layout';
+import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, battleLayout, burstLayout, designHeight, heroLayout, homeLayout, homeSpots, stageSelectLayout, teamLayout, type Rect } from '../src/layout';
 
 const top = (r: Rect) => r.y - r.height / 2;
 const bottom = (r: Rect) => r.y + r.height / 2;
@@ -27,6 +27,8 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const heroColumn = [hero.back, hero.status, hero.list];
   const team = teamLayout(height);
   const teamColumn = [team.back, team.leaders[0]!, team.slots[0]!, team.list, team.save];
+  const burst = burstLayout(height);
+  const burstColumn = [burst.back, burst.again];
   const homeColumn = [home.team, home.play, home.editTeam];
   const battle = battleLayout(height);
   const battleColumn = [battle.boss, battle.panels[0]!, battle.panels[2]!];
@@ -34,7 +36,7 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const column = [stages.back, stages.map, ...stages.cards, stages.team];
 
   it('keeps every control on screen', () => {
-    for (const r of [...controls, ...hero.filters, ...hero.cards, ...battleColumn, ...homeColumn, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots, ...team.leaders]) {
+    for (const r of [...controls, ...hero.filters, ...hero.cards, ...battleColumn, ...burstColumn, ...homeColumn, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots, ...team.leaders]) {
       expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width / 2).toBeLessThanOrEqual(WIDTH);
       expect(top(r)).toBeGreaterThanOrEqual(0);
@@ -73,7 +75,7 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   it('does not overlap controls', () => {
     expect(bottom(home.play)).toBeLessThan(top(home.editTeam));
     expect(home.editTeam.x + home.editTeam.width / 2).toBeLessThan(home.hero.x - home.hero.width / 2);
-    for (const list of [battleColumn, homeColumn, column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0), hero.cards.filter((_, i) => i % 4 === 0)]) {
+    for (const list of [battleColumn, burstColumn, homeColumn, column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0), hero.cards.filter((_, i) => i % 4 === 0)]) {
       list.slice(1).forEach((r, i) => expect(bottom(list[i]!)).toBeLessThan(top(r)));
     }
   });

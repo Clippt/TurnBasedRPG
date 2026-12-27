@@ -161,6 +161,19 @@ export function battleLayout(height: number): BattleLayout {
   };
 }
 
+export interface BurstLayout {
+  back: Rect;
+  groundY: number;
+  textY: number;
+  again: Rect;
+}
+
+export function burstLayout(height: number): BurstLayout {
+  const { back } = heroLayout(height);
+  const { groundY } = battleLayout(height);
+  return { back, groundY, textY: groundY + 110, again: { x: WIDTH / 2, y: groundY + 230, width: 420, height: 92 } };
+}
+
 export interface TeamLayout {
   back: Rect;
   feetY: number;
