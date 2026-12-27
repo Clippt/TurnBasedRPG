@@ -3,8 +3,9 @@
  * replace this file with the real player data once battles exist.
  */
 export const SAMPLE_PLAYER = {
-  level: 5,
-  levelProgress: 0.65,
+  /** A new player starts at level 1 with no progress. */
+  level: 1,
+  levelProgress: 0,
   energy: 42,
   maxEnergy: 60,
   coins: 25400,

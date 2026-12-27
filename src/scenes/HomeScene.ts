@@ -4,6 +4,7 @@ import { WIDTH, homeLayout } from '../layout';
 import { teamLeader } from '../team';
 import { button } from '../ui/button';
 import { hero } from '../ui/hero';
+import { playerPanel } from '../ui/player';
 import { label } from '../ui/text';
 import { openPage } from '../ui/page';
 
@@ -20,6 +21,8 @@ export class HomeScene extends Scene {
     // Cover the screen. The arena's stone circle is at the middle of the picture, so it stays under the hero.
     const background = this.add.image(WIDTH / 2, height / 2, 'bg-home');
     background.setScale(Math.max(WIDTH / background.width, height / background.height));
+
+    playerPanel(this, layout.playerY);
 
     const { namePlate } = layout;
     this.add.image(namePlate.x, namePlate.y, 'name-plate');

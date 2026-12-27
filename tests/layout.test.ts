@@ -51,6 +51,7 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   });
 
   it('does not overlap controls', () => {
+    expect(home.playerY + 46).toBeLessThan(top(home.namePlate));
     expect(bottom(home.play)).toBeLessThan(top(home.editTeam));
     expect(home.editTeam.x + home.editTeam.width / 2).toBeLessThan(home.hero.x - home.hero.width / 2);
     for (const list of [column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0), hero.cards.filter((_, i) => i % 4 === 0)]) {

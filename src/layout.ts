@@ -23,6 +23,8 @@ export interface Rect {
 }
 
 export interface HomeLayout {
+  /** Middle of the player panel, at the same height as on Stage Select. */
+  playerY: number;
   namePlate: Rect;
   feetY: number;
   play: Rect;
@@ -34,6 +36,7 @@ export function homeLayout(height: number): HomeLayout {
   const shift = (height - BASE_HEIGHT) / 2;
   const x = WIDTH / 2;
   return {
+    playerY: stageSelectLayout(height).headerY,
     namePlate: { x, y: 242 + shift, width: 270, height: 76 },
     feetY: 730 + shift,
     play: { x, y: 943 + shift, width: 620, height: 136 },

@@ -3,6 +3,7 @@ import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
 import { TEAM_SIZE, loadTeam, teamPower } from '../team';
+import { playerPanel } from '../ui/player';
 import { pressable } from '../ui/press';
 import { GOLD, MUTED, NUMBER, label, left } from '../ui/text';
 import { openPage } from '../ui/page';
@@ -49,25 +50,10 @@ export class StageSelectScene extends Scene {
   }
 
   private addHeader({ back, headerY }: StageSelectLayout): void {
-    const { level, levelProgress, energy, maxEnergy, coins, gems } = SAMPLE_PLAYER;
     this.imageButton(back, 'button-back', '', 0, () => this.scene.start('Home'));
     left(this, 114, headerY - 16, 'STAGE SELECT', 42, GOLD);
     left(this, 114, headerY + 22, CHAPTER, 20, MUTED);
-
-    const x = 448;
-    const panel = this.add.graphics();
-    panel.fillStyle(0x1b2838).fillRoundedRect(x, headerY - 46, 290, 92, 22);
-    panel.lineStyle(2, 0x4a6076).strokeRoundedRect(x, headerY - 46, 290, 92, 22);
-    panel.fillStyle(0x0b121b).fillRoundedRect(x + 66, headerY - 7, 200, 9, 4);
-    panel.fillStyle(0xe9b04f).fillRoundedRect(x + 66, headerY - 7, 200 * levelProgress, 9, 4);
-    this.add.image(x + 34, headerY - 14, 'icon-player');
-    left(this, x + 66, headerY - 26, `Player Lv. ${level}`, 23, MUTED);
-    this.add.image(x + 192, headerY - 26, 'icon-energy').setScale(0.75);
-    left(this, x + 206, headerY - 26, `${energy}/${maxEnergy}`, 23);
-    this.add.image(x + 82, headerY + 24, 'icon-coin').setScale(0.8);
-    left(this, x + 100, headerY + 24, NUMBER.format(coins), 24);
-    this.add.image(x + 190, headerY + 24, 'icon-gem').setScale(0.8);
-    left(this, x + 208, headerY + 24, NUMBER.format(gems), 24);
+    playerPanel(this, headerY);
   }
 
   private addMap({ x, y }: Rect): void {
