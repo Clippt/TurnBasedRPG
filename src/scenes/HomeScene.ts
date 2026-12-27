@@ -28,6 +28,6 @@ export class HomeScene extends Scene {
 
     button(this, layout.play, 'PLAY', 'gold', () => this.scene.start('StageSelect'));
     button(this, layout.editTeam, 'Edit Team', 'glass', () => toast(this, 'Edit Team is coming soon'));
-    button(this, layout.hero, 'Hero', 'glass', () => toast(this, 'Hero is coming soon'));
+    button(this, layout.hero, 'Hero', 'glass', () => this.scene.start('Hero'));
   }
 }

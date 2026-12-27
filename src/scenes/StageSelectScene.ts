@@ -3,14 +3,11 @@ import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
 import { pressable } from '../ui/press';
-import { label } from '../ui/text';
+import { GOLD, MUTED, NUMBER, label, left } from '../ui/text';
 import { openPage } from '../ui/page';
 import { toast } from '../ui/toast';
 
-const GOLD = '#f3d08a';
-const MUTED = '#c3ccd6';
 const RED = '#f0705f';
-const NUMBER = new Intl.NumberFormat('en-US');
 
 export class StageSelectScene extends Scene {
   constructor() {
@@ -35,10 +32,6 @@ export class StageSelectScene extends Scene {
     toast(this, 'Battle is coming soon');
   }
 
-  private left(x: number, y: number, text: string, size: number, color = '#ffffff'): GameObjects.Text {
-    return label(this, x, y, text, size, { color }).setOrigin(0, 0.5);
-  }
-
   /** A picture with a label. `area` is the part that reacts to touch, which can be larger than the picture. */
   private imageButton(
     area: Rect,
@@ -57,8 +50,8 @@ export class StageSelectScene extends Scene {
   private addHeader({ back, headerY }: StageSelectLayout): void {
     const { level, levelProgress, energy, maxEnergy, coins, gems } = SAMPLE_PLAYER;
     this.imageButton(back, 'button-back', '', 0, () => this.scene.start('Home'));
-    this.left(114, headerY - 16, 'STAGE SELECT', 42, GOLD);
-    this.left(114, headerY + 22, CHAPTER, 20, MUTED);
+    left(this, 114, headerY - 16, 'STAGE SELECT', 42, GOLD);
+    left(this, 114, headerY + 22, CHAPTER, 20, MUTED);
 
     const x = 448;
     const panel = this.add.graphics();
@@ -67,13 +60,13 @@ export class StageSelectScene extends Scene {
     panel.fillStyle(0x0b121b).fillRoundedRect(x + 66, headerY - 7, 200, 9, 4);
     panel.fillStyle(0xe9b04f).fillRoundedRect(x + 66, headerY - 7, 200 * levelProgress, 9, 4);
     this.add.image(x + 34, headerY - 14, 'icon-player');
-    this.left(x + 66, headerY - 26, `Player Lv. ${level}`, 23, MUTED);
+    left(this, x + 66, headerY - 26, `Player Lv. ${level}`, 23, MUTED);
     this.add.image(x + 192, headerY - 26, 'icon-energy').setScale(0.75);
-    this.left(x + 206, headerY - 26, `${energy}/${maxEnergy}`, 23);
+    left(this, x + 206, headerY - 26, `${energy}/${maxEnergy}`, 23);
     this.add.image(x + 82, headerY + 24, 'icon-coin').setScale(0.8);
-    this.left(x + 100, headerY + 24, NUMBER.format(coins), 24);
+    left(this, x + 100, headerY + 24, NUMBER.format(coins), 24);
     this.add.image(x + 190, headerY + 24, 'icon-gem').setScale(0.8);
-    this.left(x + 208, headerY + 24, NUMBER.format(gems), 24);
+    left(this, x + 208, headerY + 24, NUMBER.format(gems), 24);
   }
 
   private addMap({ x, y }: Rect): void {
@@ -87,8 +80,8 @@ export class StageSelectScene extends Scene {
     });
     const cleared = STAGES.filter(({ id }) => id in SAMPLE_PLAYER.stars).length;
     const [title, status] = progressLabel(cleared, STAGES.length);
-    const first = this.left(0, y + 84, title, 24, MUTED);
-    const second = this.left(0, y + 84, status, 24, GOLD);
+    const first = left(this, 0, y + 84, title, 24, MUTED);
+    const second = left(this, 0, y + 84, status, 24, GOLD);
     first.x = x - (first.width + second.width) / 2;
     second.x = first.x + first.width;
   }
@@ -101,31 +94,31 @@ export class StageSelectScene extends Scene {
     this.add.image(area.x, stage.boss ? top - 40 : top - 8, stage.card).setOrigin(0.5, 0);
 
     const titleY = top + (stage.boss ? 40 : 32);
-    const name = this.left(x, titleY, `STAGE ${stage.id} - ${stage.name.toUpperCase()}`, 31);
+    const name = left(this, x, titleY, `STAGE ${stage.id} - ${stage.name.toUpperCase()}`, 31);
     const stars = SAMPLE_PLAYER.stars[stage.id];
     // Without the CLEAR badge the details move up into its place.
     const detailY = top + (stage.boss ? 116 : stars ? 112 : 76);
-    this.left(x, detailY, `Cost: ${stage.energy} Energy • Difficulty: ${stage.difficulty}`, 22, MUTED);
+    left(this, x, detailY, `Cost: ${stage.energy} Energy • Difficulty: ${stage.difficulty}`, 22, MUTED);
     if (stage.boss) {
       label(this, area.x, top + 1, 'BOSS CHALLENGE', 23, { color: '#ff9a86' });
-      this.left(name.x + name.width + 8, titleY, '[BOSS]', 31, RED);
+      left(this, name.x + name.width + 8, titleY, '[BOSS]', 31, RED);
       this.add.image(x + 14, top + 79, 'boss-skull').setScale(0.9);
-      this.left(x + 36, top + 79, `BOSS: ${stage.boss.toUpperCase()}`, 24, RED);
+      left(this, x + 36, top + 79, `BOSS: ${stage.boss.toUpperCase()}`, 24, RED);
     }
 
     if (stars) {
       this.add.image(x + 60, top + 73, 'badge-clear').setScale(0.9);
-      this.left(x + 41, top + 73, 'CLEAR', 22, GOLD);
+      left(this, x + 41, top + 73, 'CLEAR', 22, GOLD);
       for (let i = 0; i < stars; i++) this.add.image(x + 146 + i * 30, top + 73, 'star');
     }
 
     const rowY = bottom - (stage.boss ? 45 : 33);
     this.add.image(x + 57, rowY, 'chip');
-    const exp = this.left(x + 10, rowY, 'EXP', 22, GOLD);
-    this.left(exp.x + exp.width + 6, rowY, `+${stage.exp}`, 24);
+    const exp = left(this, x + 10, rowY, 'EXP', 22, GOLD);
+    left(this, exp.x + exp.width + 6, rowY, `+${stage.exp}`, 24);
     this.add.image(x + 180, rowY, 'chip');
     this.add.image(x + 146, rowY, 'icon-coin').setScale(0.75);
-    this.left(x + 166, rowY, `+${stage.coins}`, 24);
+    left(this, x + 166, rowY, `+${stage.coins}`, 24);
 
     const act = () => this.battleSoon();
     if (stars) this.imageButton({ x: 616, y: rowY, width: 150, height: 88 }, 'button-replay', 'Replay', 25, act, 18, '#ffffff');
@@ -138,12 +131,12 @@ export class StageSelectScene extends Scene {
     bar.fillStyle(0x1d2a39).fillRect(0, y - team.height / 2, WIDTH, team.height);
     bar.fillStyle(0x4a6076).fillRect(0, y - team.height / 2, WIDTH, 2).fillRect(0, y + team.height / 2 - 2, WIDTH, 2);
 
-    this.left(20, y, 'Active Team:', 24);
+    left(this, 20, y, 'Active Team:', 24);
     // Dorran is the only hero so far; the other three places stay empty.
     for (let i = 0; i < 4; i++) this.add.image(180 + i * 68, y, 'team-slot').setScale(0.8);
     this.add.image(180, y, 'portrait-dorran').setScale(0.365);
-    this.left(426, y - 17, 'Team Power', 21, MUTED);
-    this.left(426, y + 14, NUMBER.format(SAMPLE_PLAYER.teamPower), 28, GOLD);
+    left(this, 426, y - 17, 'Team Power', 21, MUTED);
+    left(this, 426, y + 14, NUMBER.format(SAMPLE_PLAYER.teamPower), 28, GOLD);
     this.imageButton(editTeam, 'button-dark', 'EDIT TEAM', 25, () => toast(this, 'Edit Team is coming soon'), 0, '#ffffff');
   }
 }

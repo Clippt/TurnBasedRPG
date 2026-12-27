@@ -2,7 +2,7 @@
 
 A turn-based RPG for phone browsers, built with TypeScript and Phaser 4.
 
-Working so far: the Home and Stage Select pages. Edit Team, Hero and the battle buttons show a "coming soon" message.
+Working so far: the Home, Stage Select and Hero pages. Edit Team and the battle buttons show a "coming soon" message.
 
 ## Run it
 
@@ -19,6 +19,7 @@ npm run build    # type check, then a build in dist/
 
 - `src/scenes/`: one file per page
 - `src/layout.ts`: positions and sizes for every phone shape
+- `src/heroes.ts`: hero data (Dorran, with first-draft stats)
 - `src/idle.ts`: how Dorran moves while standing
 - `src/stages.ts`: the list of stages
 - `src/sample.ts`: sample player values from the design (level, energy, coins, gems), until real ones exist

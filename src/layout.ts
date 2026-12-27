@@ -74,3 +74,22 @@ export function stageSelectLayout(height: number): StageSelectLayout {
     editTeam: { x: 618, y: team.y, width: 160, height: 88 },
   };
 }
+
+export interface HeroLayout {
+  back: Rect;
+  feetY: number;
+  info: Rect;
+  burst: Rect;
+}
+
+/** The blocks need 1240 units; the rest of the height is shared between them. */
+export function heroLayout(height: number): HeroLayout {
+  const gap = (height - 1240) / 4;
+  const x = WIDTH / 2;
+  return {
+    back: { x: 58, y: 62 + gap, width: 88, height: 88 },
+    feetY: 560 + gap * 1.5,
+    info: { x, y: 806 + gap * 2.3, width: 684, height: 400 },
+    burst: { x, y: 1120 + gap * 2.8, width: 684, height: 180 },
+  };
+}

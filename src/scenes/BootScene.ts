@@ -9,6 +9,8 @@ const IMAGES = [
   'name-plate',
   'element-earth',
   'dorran',
+  'panel-earth',
+  'panel-earth-small',
   'chapter-map',
   'button-back',
   'button-challenge',

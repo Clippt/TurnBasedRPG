@@ -23,6 +23,11 @@ export function label(
     .setOrigin(0.5);
 }
 
-export function title(scene: Scene, x: number, y: number, text: string, size = 52): GameObjects.Text {
-  return label(scene, x, y, text, size).setShadow(0, 4, '#0b1219', 6, false, true);
+export const GOLD = '#f3d08a';
+export const MUTED = '#c3ccd6';
+export const NUMBER = new Intl.NumberFormat('en-US');
+
+/** Game text that starts at `x` instead of being centred on it. */
+export function left(scene: Scene, x: number, y: number, text: string, size: number, color = '#ffffff'): GameObjects.Text {
+  return label(scene, x, y, text, size, { color }).setOrigin(0, 0.5);
 }
