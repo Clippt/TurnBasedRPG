@@ -20,6 +20,15 @@ export function flash(scene: Scene, key: string, x: number, y: number, size: num
   });
 }
 
+/** Light or dust on the ground, behind the fighters standing in it. `size` is its width. */
+export function ground(scene: Scene, key: string, x: number, y: number, size: number, duration: number): void {
+  const image = scene.add.image(x, y, key).setDepth(1).setAlpha(0);
+  const scale = size / image.width;
+  image.setScale(scale * 0.6);
+  scene.tweens.add({ targets: image, scale, alpha: 1, duration: 140, ease: 'Quad.out' });
+  scene.tweens.add({ targets: image, alpha: 0, delay: duration - 180, duration: 180, onComplete: () => image.destroy() });
+}
+
 /** The attacker's element at the target. */
 export function elementFlash(scene: Scene, element: Element, x: number, y: number, size: number): void {
   flash(scene, `fx-${element.toLowerCase()}`, x, y, size, 480);

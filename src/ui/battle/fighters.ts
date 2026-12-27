@@ -4,12 +4,19 @@ import { ENEMIES, type EnemyId } from '../../enemies';
 import { HEROES, elementIcon, type HeroId } from '../../heroes';
 import { bar } from '../bar';
 import { hero as idleHero } from '../hero';
-import { DEPTH, flash } from './effects';
+import { DEPTH, flash, ground } from './effects';
 
 /** Frame sizes of the battle sheets, for the loader. */
 export const HERO_FRAME = { frameWidth: 480, frameHeight: 730 };
 export const enemyFrame = (id: EnemyId) =>
   id === 'malakar' ? { frameWidth: 636, frameHeight: 693 } : { frameWidth: 572, frameHeight: 624 };
+
+/** Heroes with their own Burst sheet. */
+export const BURST_FRAME: Partial<Record<HeroId, { frameWidth: number; frameHeight: number }>> = {
+  dorran: { frameWidth: 745, frameHeight: 951 },
+};
+/** Where the feet are in a Burst frame. */
+const BURST_FEET = { x: 250 / 390, y: 440 / 498 };
 
 /** The standing picture is 920 tall or more, the sheet's heroes about 552. */
 const STANDING_SCALE = 0.3;
@@ -100,6 +107,74 @@ export class HeroView {
     scene.tweens.add({ targets: sprite, x: this.x, y: this.feetY, duration: 220, ease: 'Quad.inOut' });
     await wait(scene, 230);
     this.rest();
+  }
+
+  /**
+   * Dorran's Burst: raises the mace, leaps to (x, feetY), slams the ground and puts up the shield.
+   * `onHit` is called for each hit, `onShield` when the shield appears.
+   */
+  async slam(x: number, feetY: number, onHit: (index: number) => void, onShield: () => void): Promise<void> {
+    const { scene } = this;
+    const times = hitTimes(this.fighter.id, 'burst');
+    const landing = times[0] ?? 0;
+    const leap = 440;
+    this.standing.setVisible(false);
+    this.sprite.setVisible(false);
+    const body = scene.add.sprite(this.x, this.feetY, `burst-${this.fighter.id}`, 0).setOrigin(BURST_FEET.x, BURST_FEET.y).setScale(0.5);
+    body.setDepth(Math.max(this.feetY, feetY) + 1);
+
+    ground(scene, 'burst-circle', this.x, this.feetY - 6, 300, landing);
+    ground(scene, 'burst-light', this.x, this.feetY - 110, 190, landing);
+    after(scene, 120, () => {
+      body.setFrame(1);
+      flash(scene, 'burst-flare', this.x + 4, this.feetY - 322, 190, 420);
+    });
+    after(scene, leap, () => {
+      body.setFrame(2);
+      this.shadow.setVisible(false);
+      scene.tweens.add({ targets: body, x, duration: landing - leap, ease: 'Sine.in' });
+      // Up and over: the jump rises first, then drops onto the enemy.
+      scene.tweens.chain({
+        targets: body,
+        tweens: [
+          { y: Math.min(this.feetY, feetY) - 90, duration: (landing - leap) * 0.55, ease: 'Quad.out' },
+          { y: feetY, duration: (landing - leap) * 0.45, ease: 'Quad.in' },
+        ],
+      });
+    });
+    after(scene, leap + (landing - leap) * 0.6, () => body.setFrame(3));
+    times.forEach((time, i) => {
+      after(scene, time, () => {
+        if (i === 0) {
+          body.setFrame(4).setPosition(x, feetY);
+          ground(scene, 'burst-dust', x - 78, feetY - 14, 420, 520);
+          flash(scene, 'burst-star', x - 78, feetY - 40, 330, 420);
+        }
+        onHit(i);
+      });
+    });
+
+    await wait(scene, (times.at(-1) ?? 0) + 170);
+    body.setFrame(5);
+    onShield();
+    await wait(scene, 330);
+    body.setFrame(6);
+    await wait(scene, 330);
+    body.setFrame(7);
+    await wait(scene, 130);
+    body.setFrame(8);
+    this.shadow.setVisible(true);
+    scene.tweens.add({ targets: body, x: this.x, y: this.feetY, duration: 240, ease: 'Quad.inOut' });
+    await wait(scene, 250);
+    body.setFrame(9);
+    await wait(scene, 90);
+    body.destroy();
+    this.rest();
+  }
+
+  /** The team shield closing around this hero. */
+  shield(): void {
+    if (this.fighter.hp > 0) flash(this.scene, 'burst-dome', this.x, this.feetY - this.height * 0.52, 400, 900);
   }
 
   hurt(): void {
