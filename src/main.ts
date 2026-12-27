@@ -1,0 +1,35 @@
+import '@fontsource/roboto-condensed/latin-700.css';
+import { AUTO, Game, Scale } from 'phaser';
+import { WIDTH, designHeight } from './layout';
+import { BootScene } from './scenes/BootScene';
+import { HomeScene } from './scenes/HomeScene';
+import { StageSelectScene } from './scenes/StageSelectScene';
+
+const viewHeight = () => designHeight(window.innerWidth, window.innerHeight);
+
+async function start(): Promise<void> {
+  // Canvas text does not update when a font arrives late, so wait for it. A failed font must not block the game.
+  await document.fonts.load('700 40px "Roboto Condensed"').catch(() => undefined);
+
+  const game = new Game({
+    type: AUTO,
+    parent: 'game',
+    backgroundColor: '#15202a',
+    scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH, width: WIDTH, height: viewHeight() },
+    scene: [BootScene, HomeScene, StageSelectScene],
+  });
+
+  // Rotating the phone or resizing the window changes the design height, so lay the open screen out again.
+  window.addEventListener('resize', () => {
+    const height = viewHeight();
+    if (height === game.scale.height) return;
+    game.scale.setGameSize(WIDTH, height);
+    for (const scene of game.scene.getScenes(true)) {
+      if (!(scene instanceof BootScene)) scene.scene.restart();
+    }
+  });
+
+  if (import.meta.env.DEV) Object.assign(window, { game });
+}
+
+void start();
