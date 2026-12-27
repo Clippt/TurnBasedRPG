@@ -19,6 +19,7 @@ npm run build    # type check, then a build in dist/
 
 - `src/scenes/`: one file per page
 - `src/layout.ts`: positions and sizes for every phone shape
+- `src/idle.ts`: how Dorran moves while standing
 - `src/stages.ts`: the list of stages
 - `src/sample.ts`: sample player values from the design (level, energy, coins, gems), until real ones exist
 - `src/ui/`: buttons, text and messages

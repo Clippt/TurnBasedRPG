@@ -29,8 +29,6 @@ export class StageSelectScene extends Scene {
       if (area) this.addCard(stage, area);
     });
     this.addTeam(layout);
-    this.imageButton(layout.proceed, 'button-proceed', 'PROCEED TO BATTLE', 34, () => this.battleSoon());
-    this.left(WIDTH / 2, layout.costY, '-5 Energy', 22, MUTED).setOrigin(0.5);
   }
 
   private battleSoon(): void {

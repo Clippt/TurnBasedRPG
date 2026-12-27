@@ -12,7 +12,6 @@ const IMAGES = [
   'chapter-map',
   'button-back',
   'button-challenge',
-  'button-proceed',
   'button-dark',
   'button-replay',
   'badge-clear',

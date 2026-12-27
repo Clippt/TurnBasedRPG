@@ -49,16 +49,14 @@ export interface StageSelectLayout {
   cards: Rect[];
   team: Rect;
   editTeam: Rect;
-  proceed: Rect;
-  costY: number;
 }
 
 export const CARD_HEIGHT = 204;
 export const BOSS_CARD_HEIGHT = 236;
 
-/** Fills a 16:9 phone exactly; taller phones share the extra height between the blocks. */
+/** The blocks need 1152 units; the rest of the height is shared between them. */
 export function stageSelectLayout(height: number): StageSelectLayout {
-  const gap = (height - MIN_HEIGHT) / 8;
+  const gap = (height - 1152) / 7;
   const x = WIDTH / 2;
   const block = (top: number, gaps: number, blockHeight: number, width = 684): Rect => ({
     x,
@@ -74,7 +72,5 @@ export function stageSelectLayout(height: number): StageSelectLayout {
     cards: [block(340, 3, CARD_HEIGHT), block(558, 4, CARD_HEIGHT), block(804, 5, BOSS_CARD_HEIGHT)],
     team,
     editTeam: { x: 618, y: team.y, width: 160, height: 88 },
-    proceed: { x, y: 1204 + 7 * gap, width: 460, height: 88 },
-    costY: 1260 + 7 * gap,
   };
 }

@@ -22,8 +22,8 @@ describe('designHeight', () => {
 describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const home = homeLayout(height);
   const stages = stageSelectLayout(height);
-  const controls = [home.play, home.editTeam, home.hero, stages.back, stages.editTeam, stages.proceed];
-  const column = [stages.back, stages.map, ...stages.cards, stages.team, stages.proceed];
+  const controls = [home.play, home.editTeam, home.hero, stages.back, stages.editTeam];
+  const column = [stages.back, stages.map, ...stages.cards, stages.team];
 
   it('keeps every control on screen', () => {
     for (const r of [...controls, ...column]) {
