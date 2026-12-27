@@ -15,9 +15,9 @@ it('has a card image and a place on the page for every stage', () => {
 });
 
 it('offers the first stage that is not cleared', () => {
-  expect(nextStage({})?.id).toBe(1);
-  expect(nextStage({ 1: 3 })?.id).toBe(2);
-  expect(nextStage({ 1: 3, 2: 1, 3: 2 })?.id).toBe(3);
+  expect(nextStage(new Set())?.id).toBe(1);
+  expect(nextStage(new Set([1]))?.id).toBe(2);
+  expect(nextStage(new Set([1, 2, 3]))?.id).toBe(3);
 });
 
 it('has a picture for every enemy', () => {

@@ -35,8 +35,8 @@ export const STAGES: readonly Stage[] = [
 ];
 
 /** The first stage that is not cleared yet, or the last one when all are. */
-export function nextStage(stars: Readonly<Record<number, number>>): Stage | undefined {
-  return STAGES.find(({ id }) => !(id in stars)) ?? STAGES.at(-1);
+export function nextStage(cleared: ReadonlySet<number>): Stage | undefined {
+  return STAGES.find(({ id }) => !cleared.has(id)) ?? STAGES.at(-1);
 }
 
 export function progressLabel(cleared: number, total: number): [string, string] {

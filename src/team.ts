@@ -1,4 +1,5 @@
 import { HEROES, type Hero, type HeroId } from './heroes';
+import { readSave, writeSave } from './storage';
 
 export const TEAM_SIZE = 4;
 
@@ -40,22 +41,10 @@ export function parseTeam(saved: string | null): Team {
   }
 }
 
-/** Used when the browser blocks storage, so the team still lasts until the page closes. */
-let inMemory: string | null = null;
-
 export function loadTeam(): Team {
-  try {
-    return parseTeam(localStorage.getItem(SAVE_KEY) ?? inMemory);
-  } catch {
-    return parseTeam(inMemory);
-  }
+  return parseTeam(readSave(SAVE_KEY));
 }
 
 export function saveTeam(team: Team): void {
-  inMemory = JSON.stringify(team);
-  try {
-    localStorage.setItem(SAVE_KEY, inMemory);
-  } catch {
-    // Storage is blocked or full; the copy in memory is enough for this visit.
-  }
+  writeSave(SAVE_KEY, JSON.stringify(team));
 }

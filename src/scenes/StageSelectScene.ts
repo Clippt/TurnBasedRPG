@@ -1,5 +1,6 @@
 import { Scene, type GameObjects } from 'phaser';
 import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../layout';
+import { loadCleared } from '../progress';
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
 import { TEAM_SIZE, loadTeam } from '../team';
@@ -20,10 +21,11 @@ export class StageSelectScene extends Scene {
 
     this.add.image(WIDTH / 2, height / 2, 'bg-stage');
     this.addHeader(layout);
-    this.addMap(layout.map);
+    const cleared = loadCleared();
+    this.addMap(layout.map, cleared.size);
     STAGES.forEach((stage, i) => {
       const area = layout.cards[i];
-      if (area) this.addCard(stage, area);
+      if (area) this.addCard(stage, area, cleared.has(stage.id));
     });
     this.addTeam(layout);
   }
@@ -62,7 +64,7 @@ export class StageSelectScene extends Scene {
     this.add.image(start + 28, y, 'icon-energy');
   }
 
-  private addMap({ x, y }: Rect): void {
+  private addMap({ x, y }: Rect, cleared: number): void {
     this.add.image(x, y, 'chapter-map');
     const shadow = { stroke: '#101820', strokeThickness: 5 };
     [150, 361, 572].forEach((nameX, i) => {
@@ -71,7 +73,6 @@ export class StageSelectScene extends Scene {
       label(this, nameX, y + 30, stage.name, 25, shadow);
       if (stage.boss) label(this, nameX, y + 52, '(BOSS)', 20, { ...shadow, color: RED });
     });
-    const cleared = STAGES.filter(({ id }) => id in SAMPLE_PLAYER.stars).length;
     const [title, status] = progressLabel(cleared, STAGES.length);
     const first = left(this, 0, y + 84, title, 24, MUTED);
     const second = left(this, 0, y + 84, status, 24, GOLD);
@@ -79,7 +80,7 @@ export class StageSelectScene extends Scene {
     second.x = first.x + first.width;
   }
 
-  private addCard(stage: Stage, area: Rect): void {
+  private addCard(stage: Stage, area: Rect, cleared: boolean): void {
     const top = area.y - area.height / 2;
     const bottom = area.y + area.height / 2;
     const x = area.x - area.width / 2 + 24;
@@ -88,21 +89,17 @@ export class StageSelectScene extends Scene {
 
     const titleY = top + (stage.boss ? 40 : 32);
     const name = left(this, x, titleY, `STAGE ${stage.id} - ${stage.name.toUpperCase()}`, 31);
-    const stars = SAMPLE_PLAYER.stars[stage.id];
     // Without the CLEAR badge the details move up into its place.
-    const detailY = top + (stage.boss ? 116 : stars ? 112 : 76);
+    const detailY = top + (stage.boss ? 116 : cleared ? 112 : 76);
     left(this, x, detailY, `Cost: ${stage.energy} Energy • Difficulty: ${stage.difficulty}`, 22, MUTED);
     if (stage.boss) {
       label(this, area.x, top + 1, 'BOSS CHALLENGE', 23, { color: '#ff9a86' });
       left(this, name.x + name.width + 8, titleY, '[BOSS]', 31, RED);
       this.add.image(x + 14, top + 79, 'boss-skull').setScale(0.9);
-      left(this, x + 36, top + 79, `BOSS: ${stage.boss.toUpperCase()}`, 24, RED);
-    }
-
-    if (stars) {
-      this.add.image(x + 60, top + 73, 'badge-clear').setScale(0.9);
-      left(this, x + 41, top + 73, 'CLEAR', 22, GOLD);
-      for (let i = 0; i < stars; i++) this.add.image(x + 146 + i * 30, top + 73, 'star');
+      const boss = left(this, x + 36, top + 79, `BOSS: ${stage.boss.toUpperCase()}`, 24, RED);
+      if (cleared) this.addClearBadge(boss.x + boss.width + 14, top + 79);
+    } else if (cleared) {
+      this.addClearBadge(x, top + 73);
     }
 
     const rowY = bottom - (stage.boss ? 45 : 33);
@@ -114,8 +111,12 @@ export class StageSelectScene extends Scene {
     left(this, x + 166, rowY, `+${stage.coins}`, 24);
 
     const act = () => this.scene.start('Battle', { stageId: stage.id });
-    if (stars) this.imageButton({ x: 616, y: rowY, width: 150, height: 88 }, 'button-replay', 'Replay', 25, act, 18, '#ffffff');
-    else this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, act);
+    this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, act);
+  }
+
+  private addClearBadge(x: number, y: number): void {
+    this.add.image(x + 60, y, 'badge-clear').setScale(0.9);
+    left(this, x + 41, y, 'CLEAR', 22, GOLD);
   }
 
   private addTeam({ team: teamBar, editTeam }: StageSelectLayout): void {

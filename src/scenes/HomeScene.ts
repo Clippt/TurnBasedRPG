@@ -1,6 +1,7 @@
 import { Scene, type GameObjects } from 'phaser';
 import { HEROES, NEW_HERO, type HeroId } from '../heroes';
 import { WIDTH, homeLayout, homeSpots, type HomeLayout, type Rect, type Spot } from '../layout';
+import { loadCleared } from '../progress';
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER_SHORT, nextStage } from '../stages';
 import { TEAM_SIZE, loadTeam, type Team } from '../team';
@@ -97,7 +98,7 @@ export class HomeScene extends Scene {
   }
 
   private addButtons({ play, editTeam, hero: heroButton }: HomeLayout, team: Team, leader: HeroId): void {
-    const stage = nextStage(SAMPLE_PLAYER.stars);
+    const stage = nextStage(loadCleared());
     const shadow = { stroke: '#7a460e', strokeThickness: 8 };
     const parts: GameObjects.GameObject[] = [this.add.image(0, 0, 'button-play').setScale(0.5)];
     parts.push(label(this, 0, stage ? -17 : 0, 'PLAY', 52, { color: '#fff6d6', ...shadow }));

@@ -3,6 +3,7 @@ import { Battle, FULL_BURST, autoAction, type Action, type EnemyFighter, type He
 import { ENEMIES } from '../enemies';
 import { HEROES } from '../heroes';
 import { MIN_HEIGHT, WIDTH, battleLayout, type BattleLayout } from '../layout';
+import { markCleared } from '../progress';
 import { STAGES } from '../stages';
 import { loadTeam } from '../team';
 import { arena } from '../ui/arena';
@@ -403,6 +404,7 @@ export class BattleScene extends Scene {
     this.heroTurn = false;
     this.hint.setText('');
     const { stage } = this.battle;
+    if (outcome === 'victory') markCleared(stage.id);
     this.time.delayedCall(500, () => {
       if (outcome === 'victory') {
         dialog(this, 'VICTORY', `Stage ${stage.id}: ${stage.name}`, [

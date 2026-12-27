@@ -1,6 +1,6 @@
 /**
  * Sample values copied from the Select Stage design. Nothing earns, spends or saves them yet:
- * replace this file with the real player data once battles exist.
+ * replace this file when battles give rewards.
  */
 export const SAMPLE_PLAYER = {
   /** A new player starts at level 1 with no progress. */
@@ -10,6 +10,4 @@ export const SAMPLE_PLAYER = {
   maxEnergy: 60,
   coins: 25400,
   gems: 1500,
-  /** Stars earned for each cleared stage, by stage id. A new player has cleared none. */
-  stars: {} as Readonly<Record<number, number>>,
 };
