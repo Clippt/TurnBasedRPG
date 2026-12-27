@@ -77,26 +77,32 @@ export function stageSelectLayout(height: number): StageSelectLayout {
 
 export interface HeroLayout {
   back: Rect;
-  feetY: number;
-  /** Previous and next hero. */
-  arrows: [Rect, Rect];
-  info: Rect;
-  burst: Rect;
+  hero: { x: number; feetY: number };
+  status: Rect;
+  list: Rect;
+  /** Element filters in the list's title row. */
+  filters: Rect[];
+  cards: Rect[];
+  hintY: number;
 }
 
-/** The blocks need 1240 units; the rest of the height is shared between them. */
+/** Follows the Hero page design, which fills 1280 units. Taller phones get more room around the hero. */
 export function heroLayout(height: number): HeroLayout {
-  const gap = (height - 1240) / 4;
-  const x = WIDTH / 2;
+  const extra = height - MIN_HEIGHT;
+  const listTop = 676 + extra * 0.8;
   return {
-    back: { x: 58, y: 62 + gap, width: 88, height: 88 },
-    feetY: 560 + gap * 1.5,
-    arrows: [
-      { x: 58, y: 370 + gap * 1.5, width: 88, height: 88 },
-      { x: WIDTH - 58, y: 370 + gap * 1.5, width: 88, height: 88 },
-    ],
-    info: { x, y: 806 + gap * 2.3, width: 684, height: 400 },
-    burst: { x, y: 1120 + gap * 2.8, width: 684, height: 180 },
+    back: { x: 58, y: 57 + extra * 0.15, width: 88, height: 88 },
+    hero: { x: 300, feetY: 566 + extra * 0.65 },
+    status: { x: 580, y: listTop - 162, width: 250, height: 300 },
+    list: { x: WIDTH / 2, y: listTop + 282, width: 676, height: 564 },
+    filters: Array.from({ length: 5 }, (_, i) => ({ x: 255 + i * 96, y: listTop + 32, width: 94, height: 88 })),
+    cards: Array.from({ length: 8 }, (_, i) => ({
+      x: 117 + (i % 4) * 162,
+      y: listTop + 184 + Math.floor(i / 4) * 222,
+      width: 147,
+      height: 208,
+    })),
+    hintY: listTop + 536,
   };
 }
 

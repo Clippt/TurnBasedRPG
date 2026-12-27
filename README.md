@@ -25,4 +25,4 @@ npm run build    # type check, then a build in dist/
 - `src/stages.ts`: the list of stages
 - `src/sample.ts`: sample player values from the design (level, energy, coins, gems), until real ones exist
 - `src/ui/`: buttons, text and messages
-- `public/assets/`: images, with no text baked in
+- `public/assets/`: images, with no text baked in except the ACTIVE tag

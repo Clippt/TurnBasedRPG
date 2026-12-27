@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEROES, STAT_BAR_MAX, type Stats } from '../src/heroes';
+import { ELEMENTS, HEROES, HERO_IDS, STAT_BAR_MAX, heroesOf, type Stats } from '../src/heroes';
 import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, designHeight, heroLayout, homeLayout, stageSelectLayout, teamLayout, type Rect } from '../src/layout';
 
 const top = (r: Rect) => r.y - r.height / 2;
@@ -24,14 +24,14 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const home = homeLayout(height);
   const stages = stageSelectLayout(height);
   const hero = heroLayout(height);
-  const heroColumn = [hero.back, hero.info, hero.burst];
+  const heroColumn = [hero.back, hero.status, hero.list];
   const team = teamLayout(height);
   const teamColumn = [team.back, team.slots[0]!, team.list, team.save];
   const controls = [home.play, home.editTeam, home.hero, stages.back, stages.editTeam];
   const column = [stages.back, stages.map, ...stages.cards, stages.team];
 
   it('keeps every control on screen', () => {
-    for (const r of [...controls, ...hero.arrows, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots]) {
+    for (const r of [...controls, ...hero.filters, ...hero.cards, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots]) {
       expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width / 2).toBeLessThanOrEqual(WIDTH);
       expect(top(r)).toBeGreaterThanOrEqual(0);
@@ -43,10 +43,17 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
     for (const r of controls) expect(r.height / 2).toBeGreaterThanOrEqual(44);
   });
 
+  it('keeps the hero list inside its panel, below the filters', () => {
+    const [first, last] = [hero.cards[0]!, hero.cards[7]!];
+    expect(bottom(hero.filters[0]!)).toBeLessThan(top(first));
+    expect(bottom(last)).toBeLessThan(hero.hintY);
+    expect(hero.hintY).toBeLessThan(bottom(hero.list));
+  });
+
   it('does not overlap controls', () => {
     expect(bottom(home.play)).toBeLessThan(top(home.editTeam));
     expect(home.editTeam.x + home.editTeam.width / 2).toBeLessThan(home.hero.x - home.hero.width / 2);
-    for (const list of [column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0)]) {
+    for (const list of [column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0), hero.cards.filter((_, i) => i % 4 === 0)]) {
       list.slice(1).forEach((r, i) => expect(bottom(list[i]!)).toBeLessThan(top(r)));
     }
   });
@@ -56,4 +63,11 @@ it('fits every hero stat in its bar', () => {
   for (const key of Object.keys(STAT_BAR_MAX) as (keyof Stats)[]) {
     for (const { base } of Object.values(HEROES)) expect(base[key]).toBeLessThanOrEqual(STAT_BAR_MAX[key]);
   }
+});
+
+it('filters the hero list by element', () => {
+  expect(heroesOf()).toEqual(HERO_IDS);
+  expect(heroesOf('Water')).toEqual(['eldrin']);
+  expect(heroesOf('Fire')).toEqual([]);
+  expect(ELEMENTS.flatMap((element) => heroesOf(element))).toHaveLength(HERO_IDS.length);
 });

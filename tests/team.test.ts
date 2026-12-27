@@ -6,14 +6,14 @@ import { loadTeam, parseTeam, saveTeam, teamPower, toggleHero } from '../src/tea
 it('adds and removes a hero', () => {
   expect(toggleHero(['dorran'], 'dorran')).toEqual([]);
   expect(toggleHero([], 'dorran')).toEqual(['dorran']);
-  expect(toggleHero(['dorran'], 'fire-striker')).toEqual(['dorran', 'fire-striker']);
-  expect(toggleHero(['dorran', 'fire-striker'], 'dorran')).toEqual(['fire-striker']);
+  expect(toggleHero(['dorran'], 'eldrin')).toEqual(['dorran', 'eldrin']);
+  expect(toggleHero(['dorran', 'eldrin'], 'dorran')).toEqual(['eldrin']);
 });
 
 it('adds up team power', () => {
   expect(teamPower([])).toBe(0);
   expect(teamPower(['dorran'])).toBe(350);
-  expect(teamPower(['dorran', 'fire-striker'])).toBe(685);
+  expect(teamPower(['dorran', 'eldrin'])).toBe(685);
 });
 
 it('falls back to Dorran when the saved team is missing or broken', () => {

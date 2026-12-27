@@ -9,12 +9,19 @@ const IMAGES = [
   'button-glass',
   'name-plate',
   'element-earth',
-  'element-fire',
-  'panel-earth',
+  'element-water',
+  'filter-all',
+  'filter-fire',
+  'filter-water',
+  'filter-wind',
+  'filter-earth',
+  'icon-burst',
+  'panel-status',
+  'magic-circle',
+  'tag-active',
+  'tall-empty',
+  'button-back-gold',
   'panel-list',
-  'panel-fire',
-  'panel-fire-small',
-  'panel-earth-small',
   'chapter-map',
   'button-back',
   'button-challenge',
@@ -43,7 +50,7 @@ export class BootScene extends Scene {
       this.load.image(key, `${key}.webp`);
     }
     for (const id of HERO_IDS) {
-      for (const key of [id, `card-${id}`, `portrait-${id}`]) this.load.image(key, `${key}.webp`);
+      for (const key of [id, `card-${id}`, `portrait-${id}`, `tall-${id}`]) this.load.image(key, `${key}.webp`);
     }
     for (const { card } of STAGES) this.load.image(card, `${card}.webp`);
   }
