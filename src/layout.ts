@@ -191,6 +191,6 @@ export function teamLayout(height: number): TeamLayout {
       width: 146,
       height: 192,
     })),
-    save: { x: WIDTH / 2, y: 1138 + gap * 4, width: 496, height: 109 },
+    save: { x: WIDTH / 2, y: 1138 + gap * 4, width: 507, height: 117 },
   };
 }
