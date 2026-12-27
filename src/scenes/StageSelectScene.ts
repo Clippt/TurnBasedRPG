@@ -1,12 +1,13 @@
 import { Scene, type GameObjects } from 'phaser';
 import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../layout';
-import { loadCleared } from '../progress';
+import { loadCleared, lockedBy } from '../progress';
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
 import { TEAM_SIZE, loadTeam } from '../team';
 import { pressable } from '../ui/press';
 import { GOLD, MUTED, label, left } from '../ui/text';
 import { openPage } from '../ui/page';
+import { toast } from '../ui/toast';
 
 const RED = '#f0705f';
 
@@ -25,7 +26,7 @@ export class StageSelectScene extends Scene {
     this.addMap(layout.map, cleared.size);
     STAGES.forEach((stage, i) => {
       const area = layout.cards[i];
-      if (area) this.addCard(stage, area, cleared.has(stage.id));
+      if (area) this.addCard(stage, area, cleared.has(stage.id), lockedBy(stage.id, cleared));
     });
     this.addTeam(layout);
   }
@@ -80,12 +81,13 @@ export class StageSelectScene extends Scene {
     second.x = first.x + first.width;
   }
 
-  private addCard(stage: Stage, area: Rect, cleared: boolean): void {
+  private addCard(stage: Stage, area: Rect, cleared: boolean, lock: Stage | undefined): void {
     const top = area.y - area.height / 2;
     const bottom = area.y + area.height / 2;
     const x = area.x - area.width / 2 + 24;
     // The textures keep room for shadows: 8 px all round, and 40 px above the boss card for its crest.
-    this.add.image(area.x, stage.boss ? top - 40 : top - 8, stage.card).setOrigin(0.5, 0);
+    const card = this.add.image(area.x, stage.boss ? top - 40 : top - 8, stage.card).setOrigin(0.5, 0);
+    const details = this.children.length;
 
     const titleY = top + (stage.boss ? 40 : 32);
     const name = left(this, x, titleY, `STAGE ${stage.id} - ${stage.name.toUpperCase()}`, 31);
@@ -110,8 +112,25 @@ export class StageSelectScene extends Scene {
     this.add.image(x + 146, rowY, 'icon-coin').setScale(0.75);
     left(this, x + 166, rowY, `+${stage.coins}`, 24);
 
+    if (lock) {
+      card.setTint(0x59626e);
+      for (const part of this.children.list.slice(details)) (part as GameObjects.Image | GameObjects.Text).setAlpha(0.5);
+      this.addLockedButton(596, rowY, lock);
+      return;
+    }
     const act = () => this.scene.start('Battle', { stageId: stage.id });
     this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, act);
+  }
+
+  /** Takes the place of CHALLENGE. Tapping it says which stage to win first. */
+  private addLockedButton(x: number, y: number, lock: Stage): void {
+    const icon = this.add.graphics();
+    icon.lineStyle(4, 0xc3ced9).beginPath().arc(-48, -5, 7, Math.PI, 0).strokePath();
+    icon.fillStyle(0xc3ced9).fillRoundedRect(-59, -5, 22, 17, 4);
+    icon.fillStyle(0x1f3044).fillCircle(-48, 3, 3);
+    const parts = [this.add.image(0, 0, 'button-dark'), icon, label(this, 14, 0, 'LOCKED', 25, { color: '#c3ced9' })];
+    const area = { x, y, width: 160, height: 88 };
+    pressable(this.add.container(x, y, parts), area, () => toast(this, `Clear Stage ${lock.id} first`));
   }
 
   private addClearBadge(x: number, y: number): void {

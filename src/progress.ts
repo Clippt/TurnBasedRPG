@@ -1,4 +1,4 @@
-import { STAGES } from './stages';
+import { STAGES, type Stage } from './stages';
 import { readSave, writeSave } from './storage';
 
 const SAVE_KEY = 'turnbasedrpg.cleared';
@@ -22,4 +22,9 @@ export function loadCleared(): Cleared {
 
 export function markCleared(stageId: number): void {
   writeSave(SAVE_KEY, JSON.stringify([...new Set([...loadCleared(), stageId])]));
+}
+
+/** The earlier stage that must be won before this one opens, or undefined when it is open. */
+export function lockedBy(stageId: number, cleared: Cleared): Stage | undefined {
+  return STAGES.find(({ id }) => id < stageId && !cleared.has(id));
 }
