@@ -1,13 +1,14 @@
 import { Scenes, type GameObjects, type Scene } from 'phaser';
+import { HEROES, type HeroId } from '../heroes';
 import { HERO_HEIGHT, HERO_WIDTH, idleOffset } from '../idle';
 
 const COLUMNS = 20;
 const ROWS = 23;
-/** The middle of Dorran's feet in the picture. */
+/** The middle of the hero's feet in the picture. */
 const FEET = { x: 416, y: 912 };
 
-/** Dorran standing at (x, feetY) with the idle animation playing. */
-export function hero(scene: Scene, x: number, feetY: number, scale: number): GameObjects.Mesh2D {
+/** A hero standing at (x, feetY) with the idle animation playing. */
+export function hero(scene: Scene, id: HeroId, x: number, feetY: number, scale: number): GameObjects.Mesh2D {
   const points: { x: number; y: number }[] = [];
   const vertices: number[] = [];
   const indices: number[] = [];
@@ -15,7 +16,7 @@ export function hero(scene: Scene, x: number, feetY: number, scale: number): Gam
     for (let column = 0; column <= COLUMNS; column++) {
       const u = column / COLUMNS;
       const v = row / ROWS;
-      points.push({ x: u * HERO_WIDTH, y: v * HERO_HEIGHT });
+      points.push({ x: u * HERO_WIDTH, y: HERO_HEIGHT - (1 - v) * HEROES[id].artHeight });
       vertices.push(0, 0, u, v);
       if (row === ROWS || column === COLUMNS) continue;
       const a = row * (COLUMNS + 1) + column;
@@ -24,7 +25,7 @@ export function hero(scene: Scene, x: number, feetY: number, scale: number): Gam
     }
   }
 
-  const mesh = scene.add.mesh2d(x, feetY, 'dorran', vertices, indices, true).setScale(scale);
+  const mesh = scene.add.mesh2d(x, feetY, id, vertices, indices, true).setScale(scale);
   const move = (time: number) => {
     points.forEach((point, i) => {
       const { dx, dy } = idleOffset(point.x, point.y, time);

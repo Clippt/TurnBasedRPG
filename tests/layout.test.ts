@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DORRAN, STAT_BAR_MAX, type Stats } from '../src/heroes';
-import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, designHeight, heroLayout, homeLayout, stageSelectLayout, type Rect } from '../src/layout';
+import { HEROES, STAT_BAR_MAX, type Stats } from '../src/heroes';
+import { MAX_HEIGHT, MIN_HEIGHT, WIDTH, designHeight, heroLayout, homeLayout, stageSelectLayout, teamLayout, type Rect } from '../src/layout';
 
 const top = (r: Rect) => r.y - r.height / 2;
 const bottom = (r: Rect) => r.y + r.height / 2;
@@ -25,11 +25,13 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const stages = stageSelectLayout(height);
   const hero = heroLayout(height);
   const heroColumn = [hero.back, hero.info, hero.burst];
+  const team = teamLayout(height);
+  const teamColumn = [team.back, team.slots[0]!, team.list, team.save];
   const controls = [home.play, home.editTeam, home.hero, stages.back, stages.editTeam];
   const column = [stages.back, stages.map, ...stages.cards, stages.team];
 
   it('keeps every control on screen', () => {
-    for (const r of [...controls, ...column, ...heroColumn]) {
+    for (const r of [...controls, ...hero.arrows, ...column, ...heroColumn, ...teamColumn, ...team.cards, ...team.slots]) {
       expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width / 2).toBeLessThanOrEqual(WIDTH);
       expect(top(r)).toBeGreaterThanOrEqual(0);
@@ -44,12 +46,14 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   it('does not overlap controls', () => {
     expect(bottom(home.play)).toBeLessThan(top(home.editTeam));
     expect(home.editTeam.x + home.editTeam.width / 2).toBeLessThan(home.hero.x - home.hero.width / 2);
-    for (const list of [column, heroColumn]) {
+    for (const list of [column, heroColumn, teamColumn, team.cards.filter((_, i) => i % 4 === 0)]) {
       list.slice(1).forEach((r, i) => expect(bottom(list[i]!)).toBeLessThan(top(r)));
     }
   });
 });
 
-it('fits every stat of Dorran in its bar', () => {
-  for (const key of Object.keys(STAT_BAR_MAX) as (keyof Stats)[]) expect(DORRAN.base[key]).toBeLessThanOrEqual(STAT_BAR_MAX[key]);
+it('fits every hero stat in its bar', () => {
+  for (const key of Object.keys(STAT_BAR_MAX) as (keyof Stats)[]) {
+    for (const { base } of Object.values(HEROES)) expect(base[key]).toBeLessThanOrEqual(STAT_BAR_MAX[key]);
+  }
 });

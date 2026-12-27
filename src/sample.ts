@@ -9,7 +9,6 @@ export const SAMPLE_PLAYER = {
   maxEnergy: 60,
   coins: 25400,
   gems: 1500,
-  teamPower: 4850,
   /** Stars earned for each cleared stage, by stage id. A new player has cleared none. */
   stars: {} as Readonly<Record<number, number>>,
 };

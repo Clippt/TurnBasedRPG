@@ -1,6 +1,6 @@
 /**
- * Dorran's idle motion. The sheet's idle frames barely move, so the game bends one sharp picture instead.
- * Positions are pixels in public/assets/dorran.webp (800 x 920, feet on the bottom edge).
+ * The heroes' idle motion. The sheet's idle frames barely move, so the game bends one sharp picture instead.
+ * Positions are pixels in a picture of 800 x 920 with the feet on the bottom edge. Taller art starts above 0.
  */
 export const HERO_WIDTH = 800;
 export const HERO_HEIGHT = 920;
@@ -32,10 +32,10 @@ export function idleOffset(x: number, y: number, time: number): { dx: number; dy
   // The shield hangs on the arm and lags behind.
   dy += 10 * late(0.4) * ramp(x, 500, 600) * ramp(y, 240, 320) * ramp(y, 780, 700);
 
-  // The mace swings from the hand at (260, 560).
-  const mace = 0.075 * late(1) * ramp(x, 265, 200) * ramp(y, 540, 600);
-  dx += -(y - 560) * mace;
-  dy += (x - 260) * mace;
+  // The weapon swings from the hand at (260, 560).
+  const weapon = 0.075 * late(1) * ramp(x, 265, 200) * ramp(y, 540, 600);
+  dx += -(y - 560) * weapon;
+  dy += (x - 260) * weapon;
 
   // The cape's loose corners sway on both sides of the legs.
   const cape = ramp(y, 640, 840) * (ramp(x, 320, 260) * ramp(x, 200, 235) + ramp(x, 640, 710));

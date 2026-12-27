@@ -1,4 +1,5 @@
 import { Scene } from 'phaser';
+import { HERO_IDS } from '../heroes';
 import { STAGES } from '../stages';
 
 const IMAGES = [
@@ -8,8 +9,11 @@ const IMAGES = [
   'button-glass',
   'name-plate',
   'element-earth',
-  'dorran',
+  'element-fire',
   'panel-earth',
+  'panel-list',
+  'panel-fire',
+  'panel-fire-small',
   'panel-earth-small',
   'chapter-map',
   'button-back',
@@ -25,7 +29,6 @@ const IMAGES = [
   'icon-gem',
   'icon-player',
   'team-slot',
-  'portrait-dorran',
 ];
 
 /** Loads the assets, then opens Home. */
@@ -38,6 +41,9 @@ export class BootScene extends Scene {
     this.load.setPath('assets/');
     for (const key of IMAGES) {
       this.load.image(key, `${key}.webp`);
+    }
+    for (const id of HERO_IDS) {
+      for (const key of [id, `card-${id}`, `portrait-${id}`]) this.load.image(key, `${key}.webp`);
     }
     for (const { card } of STAGES) this.load.image(card, `${card}.webp`);
   }

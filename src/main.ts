@@ -5,6 +5,7 @@ import { BootScene } from './scenes/BootScene';
 import { HeroScene } from './scenes/HeroScene';
 import { HomeScene } from './scenes/HomeScene';
 import { StageSelectScene } from './scenes/StageSelectScene';
+import { TeamScene } from './scenes/TeamScene';
 
 const canvasWidth = WIDTH * RESOLUTION;
 const canvasHeight = () => RESOLUTION * designHeight(window.innerWidth, window.innerHeight);
@@ -18,7 +19,7 @@ async function start(): Promise<void> {
     parent: 'game',
     backgroundColor: '#15202a',
     scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH, width: canvasWidth, height: canvasHeight() },
-    scene: [BootScene, HomeScene, StageSelectScene, HeroScene],
+    scene: [BootScene, HomeScene, StageSelectScene, HeroScene, TeamScene],
   });
 
   // Rotating the phone or resizing the window changes the design height, so lay the open screen out again.

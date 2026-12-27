@@ -2,6 +2,7 @@ import { Scene, type GameObjects } from 'phaser';
 import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../layout';
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
+import { TEAM_SIZE, loadTeam, teamPower } from '../team';
 import { pressable } from '../ui/press';
 import { GOLD, MUTED, NUMBER, label, left } from '../ui/text';
 import { openPage } from '../ui/page';
@@ -125,18 +126,22 @@ export class StageSelectScene extends Scene {
     else this.imageButton({ x: 586, y: rowY, width: 200, height: 88 }, 'button-challenge', 'CHALLENGE', 27, act);
   }
 
-  private addTeam({ team, editTeam }: StageSelectLayout): void {
-    const { y } = team;
+  private addTeam({ team: teamBar, editTeam }: StageSelectLayout): void {
+    const { y } = teamBar;
     const bar = this.add.graphics();
-    bar.fillStyle(0x1d2a39).fillRect(0, y - team.height / 2, WIDTH, team.height);
-    bar.fillStyle(0x4a6076).fillRect(0, y - team.height / 2, WIDTH, 2).fillRect(0, y + team.height / 2 - 2, WIDTH, 2);
+    bar.fillStyle(0x1d2a39).fillRect(0, y - teamBar.height / 2, WIDTH, teamBar.height);
+    bar.fillStyle(0x4a6076).fillRect(0, y - teamBar.height / 2, WIDTH, 2).fillRect(0, y + teamBar.height / 2 - 2, WIDTH, 2);
 
     left(this, 20, y, 'Active Team:', 24);
-    // Dorran is the only hero so far; the other three places stay empty.
-    for (let i = 0; i < 4; i++) this.add.image(180 + i * 68, y, 'team-slot').setScale(0.8);
-    this.add.image(180, y, 'portrait-dorran').setScale(0.365);
+    const team = loadTeam();
+    for (let i = 0; i < TEAM_SIZE; i++) {
+      const slotX = 180 + i * 68;
+      this.add.image(slotX, y, 'team-slot').setScale(0.8);
+      const id = team[i];
+      if (id) this.add.image(slotX, y, `portrait-${id}`).setScale(0.365);
+    }
     left(this, 426, y - 17, 'Team Power', 21, MUTED);
-    left(this, 426, y + 14, NUMBER.format(SAMPLE_PLAYER.teamPower), 28, GOLD);
-    this.imageButton(editTeam, 'button-dark', 'EDIT TEAM', 25, () => toast(this, 'Edit Team is coming soon'), 0, '#ffffff');
+    left(this, 426, y + 14, NUMBER.format(teamPower(team)), 28, GOLD);
+    this.imageButton(editTeam, 'button-dark', 'EDIT TEAM', 25, () => this.scene.start('Team', { from: 'StageSelect' }), 0, '#ffffff');
   }
 }

@@ -34,7 +34,7 @@ export function homeLayout(height: number): HomeLayout {
   const shift = (height - BASE_HEIGHT) / 2;
   const x = WIDTH / 2;
   return {
-    namePlate: { x, y: 262 + shift, width: 270, height: 76 },
+    namePlate: { x, y: 242 + shift, width: 270, height: 76 },
     feetY: 730 + shift,
     play: { x, y: 943 + shift, width: 620, height: 136 },
     editTeam: { x: 206, y: 1098 + shift, width: 290, height: 100 },
@@ -78,6 +78,8 @@ export function stageSelectLayout(height: number): StageSelectLayout {
 export interface HeroLayout {
   back: Rect;
   feetY: number;
+  /** Previous and next hero. */
+  arrows: [Rect, Rect];
   info: Rect;
   burst: Rect;
 }
@@ -89,7 +91,42 @@ export function heroLayout(height: number): HeroLayout {
   return {
     back: { x: 58, y: 62 + gap, width: 88, height: 88 },
     feetY: 560 + gap * 1.5,
+    arrows: [
+      { x: 58, y: 370 + gap * 1.5, width: 88, height: 88 },
+      { x: WIDTH - 58, y: 370 + gap * 1.5, width: 88, height: 88 },
+    ],
     info: { x, y: 806 + gap * 2.3, width: 684, height: 400 },
     burst: { x, y: 1120 + gap * 2.8, width: 684, height: 180 },
+  };
+}
+
+export interface TeamLayout {
+  back: Rect;
+  feetY: number;
+  slots: Rect[];
+  summaryY: number;
+  list: Rect;
+  cards: Rect[];
+  save: Rect;
+}
+
+/** The blocks need 1230 units; the rest of the height is shared between them. */
+export function teamLayout(height: number): TeamLayout {
+  const gap = (height - 1230) / 5;
+  const feetY = 420 + gap * 2;
+  const list: Rect = { x: WIDTH / 2, y: 804 + gap * 3, width: 684, height: 480 };
+  return {
+    back: { x: 58, y: 62 + gap, width: 88, height: 88 },
+    feetY,
+    slots: Array.from({ length: 4 }, (_, i) => ({ x: 102 + i * 172, y: feetY - 108, width: 168, height: 240 })),
+    summaryY: 520 + gap * 2.5,
+    list,
+    cards: Array.from({ length: 8 }, (_, i) => ({
+      x: 129 + (i % 4) * 154,
+      y: list.y - 74 + Math.floor(i / 4) * 200,
+      width: 146,
+      height: 192,
+    })),
+    save: { x: WIDTH / 2, y: 1138 + gap * 4, width: 496, height: 109 },
   };
 }
