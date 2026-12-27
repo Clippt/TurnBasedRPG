@@ -1,6 +1,16 @@
 import { Scene } from 'phaser';
 import { STAGES } from '../stages';
 
+const IMAGES = [
+  'bg-home',
+  'bg-stage',
+  'button-gold',
+  'button-glass',
+  'button-glass-small',
+  'name-plate',
+  'element-earth',
+];
+
 /** Loads the assets, then opens Home. */
 export class BootScene extends Scene {
   constructor() {
@@ -9,7 +19,7 @@ export class BootScene extends Scene {
 
   preload(): void {
     this.load.setPath('assets/');
-    for (const key of ['bg-home', 'bg-stage', 'button-gold', 'button-blue', 'pedestal']) {
+    for (const key of IMAGES) {
       this.load.image(key, `${key}.webp`);
     }
     for (const { card } of STAGES) this.load.image(card, `${card}.webp`);

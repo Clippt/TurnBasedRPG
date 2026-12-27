@@ -17,7 +17,7 @@ export class StageSelectScene extends Scene {
 
     this.add.image(WIDTH / 2, height / 2, 'bg-stage');
     title(this, WIDTH / 2, layout.titleY, 'Select Stage');
-    button(this, layout.back, 'Back', 'blue', () => this.scene.start('Home'));
+    button(this, layout.back, 'Back', 'glassSmall', () => this.scene.start('Home'));
 
     STAGES.forEach((stage, i) => {
       const area = layout.cards[i];

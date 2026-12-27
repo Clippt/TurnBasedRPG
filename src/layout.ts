@@ -21,9 +21,8 @@ export interface Rect {
 }
 
 export interface HomeLayout {
-  nameY: number;
+  namePlate: Rect;
   feetY: number;
-  pedestal: Rect;
   play: Rect;
   editTeam: Rect;
   hero: Rect;
@@ -33,10 +32,9 @@ export function homeLayout(height: number): HomeLayout {
   const shift = (height - BASE_HEIGHT) / 2;
   const x = WIDTH / 2;
   return {
-    nameY: 285 + shift,
+    namePlate: { x, y: 262 + shift, width: 270, height: 76 },
     feetY: 730 + shift,
-    pedestal: { x, y: 757 + shift, width: 320, height: 162 },
-    play: { x, y: 943 + shift, width: 620, height: 149 },
+    play: { x, y: 943 + shift, width: 620, height: 136 },
     editTeam: { x: 206, y: 1098 + shift, width: 290, height: 100 },
     hero: { x: 514, y: 1098 + shift, width: 290, height: 100 },
   };
