@@ -407,7 +407,7 @@ export class BattleScene extends Scene {
       if (outcome === 'victory') {
         dialog(this, 'VICTORY', `Stage ${stage.id}: ${stage.name}`, [
           { text: 'Continue', skin: 'gold', onPress: this.leave },
-          { text: 'Play Again', skin: 'steel', onPress: this.retry },
+          { text: 'Play Again', skin: 'gold', onPress: this.retry },
         ]);
       } else {
         dialog(this, 'DEFEAT', 'All heroes are down', [
