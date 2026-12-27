@@ -4,6 +4,7 @@ import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
 import { pressable } from '../ui/press';
 import { label } from '../ui/text';
+import { openPage } from '../ui/page';
 import { toast } from '../ui/toast';
 
 const GOLD = '#f3d08a';
@@ -17,7 +18,7 @@ export class StageSelectScene extends Scene {
   }
 
   create(): void {
-    const { height } = this.scale;
+    const height = openPage(this);
     const layout = stageSelectLayout(height);
 
     this.add.image(WIDTH / 2, height / 2, 'bg-stage');
@@ -141,7 +142,7 @@ export class StageSelectScene extends Scene {
     this.left(20, y, 'Active Team:', 24);
     // Dorran is the only hero so far; the other three places stay empty.
     for (let i = 0; i < 4; i++) this.add.image(180 + i * 68, y, 'team-slot').setScale(0.8);
-    this.add.image(180, y, 'portrait-dorran').setScale(0.73);
+    this.add.image(180, y, 'portrait-dorran').setScale(0.365);
     this.left(426, y - 17, 'Team Power', 21, MUTED);
     this.left(426, y + 14, NUMBER.format(SAMPLE_PLAYER.teamPower), 28, GOLD);
     this.imageButton(editTeam, 'button-dark', 'EDIT TEAM', 25, () => toast(this, 'Edit Team is coming soon'), 0, '#ffffff');

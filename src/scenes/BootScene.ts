@@ -8,6 +8,7 @@ const IMAGES = [
   'button-glass',
   'name-plate',
   'element-earth',
+  'dorran',
   'chapter-map',
   'button-back',
   'button-challenge',
@@ -38,16 +39,9 @@ export class BootScene extends Scene {
       this.load.image(key, `${key}.webp`);
     }
     for (const { card } of STAGES) this.load.image(card, `${card}.webp`);
-    this.load.spritesheet('dorran-idle', 'dorran-idle.png', { frameWidth: 68, frameHeight: 105 });
   }
 
   create(): void {
-    this.anims.create({
-      key: 'dorran-idle',
-      frames: this.anims.generateFrameNumbers('dorran-idle'),
-      frameRate: 8,
-      repeat: -1,
-    });
     this.scene.start('Home');
   }
 }

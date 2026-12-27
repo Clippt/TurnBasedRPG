@@ -1,5 +1,7 @@
 /** All positions use a 720-wide design space; the height follows the phone's shape. */
 export const WIDTH = 720;
+/** The canvas has twice as many pixels as the design, so text and Dorran stay sharp on phone screens. */
+export const RESOLUTION = 2;
 export const MIN_HEIGHT = 1280; // 16:9
 export const MAX_HEIGHT = 1600; // 20:9
 
