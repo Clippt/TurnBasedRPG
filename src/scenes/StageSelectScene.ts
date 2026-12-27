@@ -2,10 +2,9 @@ import { Scene, type GameObjects } from 'phaser';
 import { WIDTH, stageSelectLayout, type Rect, type StageSelectLayout } from '../layout';
 import { SAMPLE_PLAYER } from '../sample';
 import { CHAPTER, STAGES, progressLabel, type Stage } from '../stages';
-import { TEAM_SIZE, loadTeam, teamPower } from '../team';
-import { playerPanel } from '../ui/player';
+import { TEAM_SIZE, loadTeam } from '../team';
 import { pressable } from '../ui/press';
-import { GOLD, MUTED, NUMBER, label, left } from '../ui/text';
+import { GOLD, MUTED, label, left } from '../ui/text';
 import { openPage } from '../ui/page';
 import { toast } from '../ui/toast';
 
@@ -53,7 +52,19 @@ export class StageSelectScene extends Scene {
     this.imageButton(back, 'button-back', '', 0, () => this.scene.start('Home'));
     left(this, 114, headerY - 16, 'STAGE SELECT', 42, GOLD);
     left(this, 114, headerY + 22, CHAPTER, 20, MUTED);
-    playerPanel(this, headerY);
+    this.addEnergy(headerY);
+  }
+
+  private addEnergy(y: number): void {
+    const { energy, maxEnergy } = SAMPLE_PLAYER;
+    const end = WIDTH - 18;
+    const amount = left(this, end - 18, y, `${energy}/${maxEnergy}`, 27).setOrigin(1, 0.5).setDepth(1);
+    const name = left(this, amount.x - amount.width - 8, y, 'Energy', 23, MUTED).setOrigin(1, 0.5).setDepth(1);
+    const start = name.x - name.width - 50;
+    const pill = this.add.graphics();
+    pill.fillStyle(0x1b2838).fillRoundedRect(start, y - 26, end - start, 52, 26);
+    pill.lineStyle(2, 0x4a6076).strokeRoundedRect(start, y - 26, end - start, 52, 26);
+    this.add.image(start + 28, y, 'icon-energy');
   }
 
   private addMap({ x, y }: Rect): void {
@@ -121,13 +132,11 @@ export class StageSelectScene extends Scene {
     left(this, 20, y, 'Active Team:', 24);
     const team = loadTeam();
     for (let i = 0; i < TEAM_SIZE; i++) {
-      const slotX = 180 + i * 68;
+      const slotX = 196 + i * 78;
       this.add.image(slotX, y, 'team-slot').setScale(0.8);
       const id = team[i];
       if (id) this.add.image(slotX, y, `portrait-${id}`).setScale(0.365);
     }
-    left(this, 426, y - 17, 'Team Power', 21, MUTED);
-    left(this, 426, y + 14, NUMBER.format(teamPower(team)), 28, GOLD);
     this.imageButton(editTeam, 'button-dark', 'EDIT TEAM', 25, () => this.scene.start('Team', { from: 'StageSelect' }), 0, '#ffffff');
   }
 }

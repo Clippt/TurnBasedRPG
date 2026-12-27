@@ -41,7 +41,6 @@ const IMAGES = [
   'icon-energy',
   'icon-coin',
   'icon-gem',
-  'icon-player',
   'team-slot',
 ];
 
