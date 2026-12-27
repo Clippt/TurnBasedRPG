@@ -104,7 +104,9 @@ export class StageSelectScene extends Scene {
 
     const titleY = top + (stage.boss ? 40 : 32);
     const name = this.left(x, titleY, `STAGE ${stage.id} - ${stage.name.toUpperCase()}`, 31);
-    const detailY = top + (stage.boss ? 116 : 112);
+    const stars = SAMPLE_PLAYER.stars[stage.id];
+    // Without the CLEAR badge the details move up into its place.
+    const detailY = top + (stage.boss ? 116 : stars ? 112 : 76);
     this.left(x, detailY, `Cost: ${stage.energy} Energy • Difficulty: ${stage.difficulty}`, 22, MUTED);
     if (stage.boss) {
       label(this, area.x, top + 1, 'BOSS CHALLENGE', 23, { color: '#ff9a86' });
@@ -113,7 +115,6 @@ export class StageSelectScene extends Scene {
       this.left(x + 36, top + 79, `BOSS: ${stage.boss.toUpperCase()}`, 24, RED);
     }
 
-    const stars = SAMPLE_PLAYER.stars[stage.id];
     if (stars) {
       this.add.image(x + 60, top + 73, 'badge-clear').setScale(0.9);
       this.left(x + 41, top + 73, 'CLEAR', 22, GOLD);
