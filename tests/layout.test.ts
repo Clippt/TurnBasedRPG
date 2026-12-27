@@ -21,11 +21,12 @@ describe('designHeight', () => {
 
 describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   const home = homeLayout(height);
-  const stages = stageSelectLayout(height, 3);
-  const controls = [home.play, home.editTeam, home.hero, stages.back, ...stages.cards];
+  const stages = stageSelectLayout(height);
+  const controls = [home.play, home.editTeam, home.hero, stages.back, stages.editTeam, stages.proceed];
+  const column = [stages.back, stages.map, ...stages.cards, stages.team, stages.proceed];
 
   it('keeps every control on screen', () => {
-    for (const r of controls) {
+    for (const r of [...controls, ...column]) {
       expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width / 2).toBeLessThanOrEqual(WIDTH);
       expect(top(r)).toBeGreaterThanOrEqual(0);
@@ -40,7 +41,6 @@ describe.each([MIN_HEIGHT, 1400, MAX_HEIGHT])('at height %i', (height) => {
   it('does not overlap controls', () => {
     expect(bottom(home.play)).toBeLessThan(top(home.editTeam));
     expect(home.editTeam.x + home.editTeam.width / 2).toBeLessThan(home.hero.x - home.hero.width / 2);
-    const column = [stages.back, ...stages.cards];
     column.slice(1).forEach((r, i) => expect(bottom(column[i]!)).toBeLessThan(top(r)));
   });
 });

@@ -7,7 +7,6 @@ import { label } from './text';
 const SKINS = {
   gold: { texture: 'button-gold', glow: 20, size: 58, color: '#fff6d6', stroke: '#7a460e', strokeThickness: 10 },
   glass: { texture: 'button-glass', glow: 10, size: 40, color: '#f4f8fc', stroke: '#141b26', strokeThickness: 4 },
-  glassSmall: { texture: 'button-glass-small', glow: 10, size: 40, color: '#f4f8fc', stroke: '#141b26', strokeThickness: 4 },
 } as const;
 
 export function button(
