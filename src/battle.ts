@@ -20,6 +20,7 @@ const STRONG = 1.5;
 const WEAK = 0.75;
 const GUARD = 0.4;
 const SHIELD = 0.6;
+const ATTACK_UP = 1.3;
 const BIG_ATTACK = 2.2;
 /** Auto heals once a living hero is below this share of full HP. */
 const HURT = 0.7;
@@ -82,6 +83,8 @@ export class Battle {
   wave = 0;
   /** Enemy turns left with less damage to the team. */
   shieldTurns = 0;
+  /** Turns left with more damage from the team. */
+  attackTurns = 0;
 
   constructor(
     readonly stage: Stage,
@@ -139,7 +142,9 @@ export class Battle {
     }
     if (action === 'burst') {
       hero.gauge = 0;
-      this.shieldTurns = Math.max(this.shieldTurns, HEROES[hero.id].burstEffect.shieldTurns ?? 0);
+      const { shieldTurns = 0, attackTurns = 0 } = HEROES[hero.id].burstEffect;
+      this.shieldTurns = Math.max(this.shieldTurns, shieldTurns);
+      this.attackTurns = Math.max(this.attackTurns, attackTurns);
     }
     return true;
   }
@@ -151,8 +156,9 @@ export class Battle {
     enemy.lastHits.set(hero.id, time);
     const critical = this.random() < CRITICAL_CHANCE;
     const power = action === 'burst' ? HEROES[hero.id].burstEffect.power : 1;
+    const raised = this.attackTurns > 0 ? ATTACK_UP : 1;
     const spread = 0.95 + this.random() * 0.1;
-    const amount = (baseDamage(hero, enemy) * power * spread * (critical ? CRITICAL : 1) * (spark ? SPARK : 1)) / HITS;
+    const amount = (baseDamage(hero, enemy) * power * raised * spread * (critical ? CRITICAL : 1) * (spark ? SPARK : 1)) / HITS;
     if (spark && action === 'attack') this.charge(hero, GAUGE.spark);
     const damage = this.wound(enemy, amount);
     return { damage, critical, spark, defeated: enemy.hp <= 0 };
@@ -189,6 +195,7 @@ export class Battle {
   /** After every enemy has struck, the heroes can act again. */
   endEnemyTurn(): void {
     this.shieldTurns = Math.max(0, this.shieldTurns - 1);
+    this.attackTurns = Math.max(0, this.attackTurns - 1);
     this.readyHeroes();
   }
 

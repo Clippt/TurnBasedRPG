@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Battle, FULL_BURST, HITS, SPARK_WINDOW, autoAction, elementBonus, type EnemyFighter, type HeroFighter } from '../src/battle';
+import { HEROES } from '../src/heroes';
 import { STAGES, type Stage } from '../src/stages';
 import type { Team } from '../src/team';
 
@@ -16,11 +17,11 @@ function autoTurn(battle: Battle): void {
     const action = autoAction(battle, hero);
     const front = battle.livingEnemies[0];
     if (!front || !battle.act(hero, action) || action === 'guard') continue;
-    if (action === 'burst' && hero.id === 'clair') {
+    if (action === 'burst' && HEROES[hero.id].burstEffect.targets === 'team') {
       battle.heal(hero);
       continue;
     }
-    const targets = action === 'burst' && hero.id === 'eldrin' ? battle.livingEnemies : [front];
+    const targets = action === 'burst' && HEROES[hero.id].burstEffect.targets === 'all' ? battle.livingEnemies : [front];
     for (const enemy of targets) for (let i = 0; i < HITS; i++) battle.hit(hero, enemy, action, i * 1000);
   }
   if (battle.waveCleared) {
@@ -152,6 +153,21 @@ describe("Clair's healing Burst", () => {
   });
 });
 
+it("raises the team's damage this turn and the next after Pica's Burst", () => {
+  const { battle, hero, other, enemy } = start(1, ['pica', 'dorran']);
+  enemy.hp = enemy.maxHp = 1e6;
+  const damage = () => battle.hit(other, enemy, 'attack', 0)!.damage;
+  const plain = damage();
+  hero.gauge = FULL_BURST;
+  battle.act(hero, 'burst');
+  const raised = damage();
+  expect(raised / plain).toBeCloseTo(1.3, 1);
+  battle.endEnemyTurn();
+  expect(damage()).toBe(raised);
+  battle.endEnemyTurn();
+  expect(damage()).toBe(plain);
+});
+
 describe('the boss', () => {
   const boss = (): { battle: Battle; hero: HeroFighter; enemy: EnemyFighter } => {
     const { battle } = start(3, ['dorran']);
@@ -209,6 +225,16 @@ describe('difficulty with Auto', () => {
 
   it('lets a team with Clair beat every stage', () => {
     for (const team of [['dorran', 'clair'], ['dorran', 'eldrin', 'clair']] satisfies Team[]) {
+      for (const id of [1, 2, 3]) {
+        const { won, turns } = simulate(id, team);
+        expect(won, `stage ${id} with ${team.join(' and ')}`).toBeGreaterThan(0.9);
+        expect(turns).toBeLessThan(40);
+      }
+    }
+  });
+
+  it('lets a team with Pica beat every stage', () => {
+    for (const team of [['dorran', 'pica'], ['dorran', 'eldrin', 'clair', 'pica']] satisfies Team[]) {
       for (const id of [1, 2, 3]) {
         const { won, turns } = simulate(id, team);
         expect(won, `stage ${id} with ${team.join(' and ')}`).toBeGreaterThan(0.9);

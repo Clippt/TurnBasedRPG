@@ -15,6 +15,8 @@ export interface BurstEffect {
   targets: 'one' | 'all' | 'team';
   /** Enemy turns during which the whole team takes less damage. */
   shieldTurns?: number;
+  /** Turns during which the whole team hits harder, counting the one the Burst is used in. */
+  attackTurns?: number;
 }
 
 export interface Hero {
@@ -23,8 +25,8 @@ export interface Hero {
   role: 'Tank' | 'Striker' | 'Healer' | 'Support';
   burst: string;
   burstEffect: BurstEffect;
-  /** What the hero holds while standing. A staff stays upright, a sword and shield swing a little. */
-  gear: 'sword and shield' | 'staff';
+  /** What the hero holds while standing. A sword and shield swing a little, the others stay still. */
+  gear: 'sword and shield' | 'staff' | 'bow';
   /** Height in pixels of public/assets/<id>.webp. It is 800 wide with the feet at the bottom. */
   artHeight: number;
   /** Stats at level 1. First values, to be tuned once battles can be played. */
@@ -32,7 +34,7 @@ export interface Hero {
 }
 
 /** Also the start of each hero's picture names: <id>, card-<id>, portrait-<id> and tall-<id>. */
-export type HeroId = 'dorran' | 'eldrin' | 'clair';
+export type HeroId = 'dorran' | 'eldrin' | 'clair' | 'pica';
 
 export const HEROES: Readonly<Record<HeroId, Hero>> = {
   dorran: {
@@ -65,10 +67,20 @@ export const HEROES: Readonly<Record<HeroId, Hero>> = {
     artHeight: 960,
     base: { hp: 800, attack: 90, defense: 100 },
   },
+  pica: {
+    name: 'Pica',
+    element: 'Wind',
+    role: 'Support',
+    burst: "Raises the team's attack, then shoots wind arrows at all enemies.",
+    burstEffect: { power: 1.2, targets: 'all', attackTurns: 2 },
+    gear: 'bow',
+    artHeight: 900,
+    base: { hp: 700, attack: 130, defense: 85 },
+  },
 };
 
 /** Every hero the player owns, in the order of the hero list. */
-export const HERO_IDS: readonly HeroId[] = ['dorran', 'eldrin', 'clair'];
+export const HERO_IDS: readonly HeroId[] = ['dorran', 'eldrin', 'clair', 'pica'];
 
 /** The owned heroes of one element, or all of them. */
 export function heroesOf(element?: Element): HeroId[] {

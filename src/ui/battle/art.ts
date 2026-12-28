@@ -4,7 +4,7 @@ import type { HeroId } from '../../heroes';
 import { pageHeight } from '../page';
 import { WIDTH } from '../../layout';
 import { MUTED, label } from '../text';
-import { ATTACK_SHEETS, BURST_SHEETS, HEAL_SHEETS, HERO_FRAME, enemyFrame } from './fighters';
+import { ATTACK_SHEETS, BOW_SHEETS, BURST_SHEETS, HEAL_SHEETS, HERO_FRAME, enemyFrame } from './fighters';
 
 /** Battle pictures are large, so they load when they are first needed. Phaser keeps them for the next time. */
 export function loadBattleArt(scene: Scene, images: readonly string[], heroes: readonly HeroId[], enemies: Iterable<EnemyId>): void {
@@ -22,6 +22,8 @@ export function loadBattleArt(scene: Scene, images: readonly string[], heroes: r
       scene.load.spritesheet(`burst-${id}`, `burst-${id}.webp`, heal);
       for (const key of [heal.circle, heal.light, heal.halo.key, heal.water, heal.spark]) scene.load.image(key, `${key}.webp`);
     }
+    const bow = BOW_SHEETS[id];
+    if (bow) for (const key of [bow.circle, bow.vortex, bow.ribbon, bow.tip.key, bow.gust, bow.arrow, bow.impact, bow.boost]) scene.load.image(key, `${key}.webp`);
     const burst = BURST_SHEETS[id];
     if (!burst) continue;
     scene.load.spritesheet(`burst-${id}`, `burst-${id}.webp`, burst);

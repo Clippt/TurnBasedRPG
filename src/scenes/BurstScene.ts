@@ -92,13 +92,16 @@ export class BurstScene extends Scene {
     if (!front) return;
     const { id } = this.from;
     const { burstEffect } = HEROES[id];
-    await this.hero.burst(attackPlace(front, 0), (i) => {
+    const aims = this.enemies.map(({ x, middleY }) => ({ x, y: middleY }));
+    const { shieldTurns, attackTurns } = burstEffect;
+    const onTeam = shieldTurns ? () => this.hero.defenseUp(front.x + 150) : attackTurns ? () => this.hero.attackUp(id) : undefined;
+    await this.hero.burst({ ...attackPlace(front, 0), aims }, (i) => {
       for (const enemy of this.enemies) {
         burstHit(this, id, enemy, i);
         flash(this, 'fx-hit', enemy.x, enemy.middleY, 120);
         enemy.hurt();
       }
       this.cameras.main.shake(120, 0.006);
-    }, burstEffect.shieldTurns ? () => this.hero.defenseUp(front.x + 150) : undefined);
+    }, onTeam);
   }
 }

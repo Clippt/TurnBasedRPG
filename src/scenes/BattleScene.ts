@@ -298,14 +298,18 @@ export class BattleScene extends Scene {
         hero.defenseUp(hero === view ? first.x + 150 : hero.x);
       }
     };
+    const showBoost = () => {
+      for (const hero of this.heroes) if (hero.fighter.hp > 0) hero.attackUp(id);
+    };
+    const { shieldTurns, attackTurns } = HEROES[id].burstEffect;
     // Sparks compare the planned times, so a slow phone does not change them.
-    const place = attackPlace(first, this.heroes.indexOf(view));
+    const place = { ...attackPlace(first, this.heroes.indexOf(view)), aims: targets.map(({ x, middleY }) => ({ x, y: middleY })) };
     const onHit = (i: number) => {
       for (const target of targets) {
         const hit = battle.hit(view.fighter, target.fighter, action, start + (times[i] ?? 0));
         if (!hit) continue;
         if (action === 'burst') burstHit(this, id, target, i);
-        else if (i === 0) elementFlash(this, element, target.x, target.middleY + 20, 190);
+        else if (i === 0) elementFlash(this, element, target.x, target.middleY + 20, 190, true);
         showHit(this, target.x, target.middleY, hit);
         if (hit.defeated) target.fall();
         else target.hurt();
@@ -316,7 +320,7 @@ export class BattleScene extends Scene {
       this.refresh();
       this.showTarget();
     };
-    if (action === 'burst') await view.burst(place, onHit, HEROES[id].burstEffect.shieldTurns ? showShield : undefined);
+    if (action === 'burst') await view.burst(place, onHit, shieldTurns ? showShield : attackTurns ? showBoost : undefined);
     else await view.attack(action, place, onHit);
   }
 

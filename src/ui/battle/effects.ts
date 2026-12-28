@@ -15,8 +15,8 @@ export function after(scene: Scene, delay: number, step: () => void): void {
 }
 
 /** A picture that grows a little and fades away. `size` is its width. */
-export function flash(scene: Scene, key: string, x: number, y: number, size: number, duration = 320): void {
-  const image = scene.add.image(x, y, key).setDepth(DEPTH.effects);
+export function flash(scene: Scene, key: string, x: number, y: number, size: number, duration = 320, mirrored = false): void {
+  const image = scene.add.image(x, y, key).setDepth(DEPTH.effects).setFlipX(mirrored);
   const scale = size / image.width;
   image.setScale(scale * 0.7);
   scene.tweens.add({ targets: image, scale, duration: duration * 0.4, ease: 'Quad.out' });
@@ -89,9 +89,9 @@ export function wave(scene: Scene, key: string, x: number, bottom: number): void
   scene.tweens.add({ targets: image, alpha: 0, delay: 360, duration: 200, onComplete: () => image.destroy() });
 }
 
-/** The attacker's element at the target. */
-export function elementFlash(scene: Scene, element: Element, x: number, y: number, size: number): void {
-  flash(scene, `fx-${element.toLowerCase()}`, x, y, size, 480);
+/** The attacker's element at the target. The wind picture blows right, at the heroes, so it is mirrored for a hero's attack. */
+export function elementFlash(scene: Scene, element: Element, x: number, y: number, size: number, byHero = false): void {
+  flash(scene, `fx-${element.toLowerCase()}`, x, y, size, 480, byHero && element === 'Wind');
 }
 
 /** A number or word that floats up. */

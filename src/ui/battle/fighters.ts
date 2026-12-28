@@ -26,7 +26,9 @@ interface AttackPoses {
   hits: readonly [number, number, number];
   back: number;
   /** Fired at the enemy with every hit, from a distance. `dx` left of the feet and `up` above them. */
-  shot?: { key: string; dx: number; up: number };
+  shot?: { key: string; dx: number; up: number; scale: number };
+  /** Shown between two shots, while the next one is made ready. */
+  reload?: number;
   /** Raising the guard and holding it, when the sheet has these too. There is no battle-<id> then. */
   guard?: readonly [number, number];
 }
@@ -36,6 +38,8 @@ const HERO_GUARD = [10, 11] as const;
 const HERO_POSES: AttackPoses = { start: 0, windup: [2, 3, 4], hits: [5, 6, 7], back: 9 };
 
 const ELDRIN_SHEET: Sheet = { frameWidth: 877, frameHeight: 865, feet: { x: 135 / 223, y: 206 / 220 } };
+
+const PICA_SHEET: Sheet = { frameWidth: 640, frameHeight: 640, feet: { x: 352 / 640, y: 614 / 640 } };
 
 /** Heroes whose normal attack has its own sheet, attack-<id>. The others attack with their battle sheet. */
 export const ATTACK_SHEETS: Partial<Record<HeroId, Sheet & AttackPoses>> = {
@@ -49,8 +53,18 @@ export const ATTACK_SHEETS: Partial<Record<HeroId, Sheet & AttackPoses>> = {
     windup: [0, 1, 2],
     hits: [3, 4, 3],
     back: 5,
-    shot: { key: 'clair-bolt', dx: 210, up: 154 },
+    shot: { key: 'clair-bolt', dx: 210, up: 154, scale: 0.6 },
     guard: [7, 9],
+  },
+  pica: {
+    ...PICA_SHEET,
+    start: 0,
+    windup: [1, 1, 2],
+    hits: [3, 3, 3],
+    back: 4,
+    shot: { key: 'pica-shot', dx: 146, up: 193, scale: 0.42 },
+    reload: 2,
+    guard: [0, 5],
   },
 };
 
@@ -121,12 +135,53 @@ export const BURST_SHEETS: Partial<Record<HeroId, BurstSheet>> = {
   },
 };
 
+/** A Burst shot from where the hero stands. It uses the attack sheet; everything around the hero is a picture of its own and keeps moving. */
+interface BowSheet {
+  /** Milliseconds of gathering wind before the shot is made ready as in a normal attack. */
+  intro: number;
+  frames: { ready: number; draw: number; full: number; release: number; land: number };
+  /** On the ground under the hero. */
+  circle: string;
+  /** Turns behind the hero. */
+  vortex: string;
+  /** Sweeps around the hero. */
+  ribbon: string;
+  /** Gathers at the arrow's tip, `dx` left of the feet and `up` above them. */
+  tip: { key: string; dx: number; up: number };
+  /** Leaves the bow with the arrows. */
+  gust: string;
+  arrow: string;
+  impact: string;
+  /** Around every hero whose attack goes up. */
+  boost: string;
+}
+
+export const BOW_SHEETS: Partial<Record<HeroId, BowSheet>> = {
+  pica: {
+    intro: 1350,
+    frames: { ready: 0, draw: 1, full: 2, release: 3, land: 6 },
+    circle: 'pica-circle',
+    vortex: 'pica-vortex',
+    ribbon: 'pica-ribbon',
+    tip: { key: 'pica-flash', dx: 146, up: 193 },
+    gust: 'pica-crescent',
+    arrow: 'pica-arrow',
+    impact: 'pica-star',
+    boost: 'pica-loop',
+  },
+};
+
 /** The attacker's element at an enemy hit by a Burst, and the hero's own splash with the last hit. */
 export function burstHit(scene: Scene, id: HeroId, enemy: EnemyView, index: number): void {
   const { splash, wave: rolling } = BURST_SHEETS[id] ?? {};
+  const bow = BOW_SHEETS[id];
+  if (bow && index < HITS - 1) {
+    const [key, size, turn] = index === 0 ? [bow.impact, 340, 0.25] : [bow.vortex, 330, -1.6];
+    return aura(scene, key, enemy.x, enemy.middleY, { from: size * 0.45, to: size, duration: 620, depth: DEPTH.effects, turn: [0, turn] });
+  }
   if (rolling && index === 1) return; // the wave is passing over them
   if (splash && index === HITS - 1) flash(scene, splash, enemy.x, enemy.middleY + 20, 330, 560);
-  else elementFlash(scene, HEROES[id].element, enemy.x, enemy.middleY + 20, 300);
+  else elementFlash(scene, HEROES[id].element, enemy.x, enemy.middleY + 20, 300, true);
 }
 
 /** Where enemies stand, measured from the ground line. */
@@ -141,6 +196,8 @@ interface Place {
   feetY: number;
   /** The middle of the enemy, for shots. */
   aim: { x: number; y: number };
+  /** The middle of every enemy, for a Burst that shoots at all of them. */
+  aims?: { x: number; y: number }[];
 }
 
 /** Where a hero stands to hit this enemy. `order` keeps heroes a little apart when they attack together. */
@@ -152,15 +209,17 @@ export function attackPlace(enemy: EnemyView, order: number): Place {
 const STANDING_SCALE = 0.3;
 
 /** Milliseconds from the tap to the first hit. Different for each hero, so a spark needs timing. */
-const WINDUP: Readonly<Record<HeroId, number>> = { dorran: 400, eldrin: 310, clair: 515 };
+const WINDUP: Readonly<Record<HeroId, number>> = { dorran: 400, eldrin: 310, clair: 515, pica: 457 };
 /** How long a shot flies, and how far from the enemy the hero stands to fire it. */
 const FLIGHT = 130;
 const RANGE = 350;
+/** The arrows of a Burst fly further. */
+const BURST_FLIGHT = 210;
 export const HIT_GAP = 160;
 export const BURST_INTRO = 500;
 
 export function hitTimes(id: HeroId, action: 'attack' | 'burst'): number[] {
-  const first = WINDUP[id] + (action === 'burst' ? BURST_INTRO : 0);
+  const first = WINDUP[id] + (action === 'burst' ? (BOW_SHEETS[id]?.intro ?? BURST_INTRO) : 0);
   return Array.from({ length: HITS }, (_, i) => first + i * HIT_GAP);
 }
 
@@ -215,15 +274,72 @@ export class HeroView {
     this.sprite.setFrame(this.guardFrames[0]);
     after(this.scene, 110, () => this.sprite.setFrame(this.guardFrames[1]));
     if (this.guardFrames === HERO_GUARD) flash(this.scene, 'fx-shield', this.x - 30, this.middleY, 170, 700);
+    const gust = BOW_SHEETS[this.fighter.id]?.gust;
+    if (gust) aura(this.scene, gust, this.x - 105, this.middleY, { from: 100, to: 175, duration: 1000, depth: DEPTH.effects, turn: [-0.5, 0.1] });
   }
 
-  /** Plays this hero's Burst at `place`. `onHit` is called for each hit, `onShield` when a team shield goes up. */
-  async burst(place: Place, onHit: (index: number) => void, onShield?: () => void): Promise<void> {
+  /** Plays this hero's Burst at `place`. `onHit` is called for each hit, `onTeam` when it strengthens the team. */
+  async burst(place: Place, onHit: (index: number) => void, onTeam?: () => void): Promise<void> {
+    const bow = BOW_SHEETS[this.fighter.id];
     const sheet = BURST_SHEETS[this.fighter.id];
-    floatText(this.scene, this.x - 20, this.middleY - (sheet ? 230 : 150), 'BURST!', 52, GOLD);
-    if (sheet) return this.slam(sheet, place, onHit, onShield);
-    onShield?.();
+    floatText(this.scene, this.x - 20, this.middleY - (sheet || bow ? 230 : 150), 'BURST!', 52, GOLD);
+    if (sheet) return this.slam(sheet, place, onHit, onTeam);
+    if (bow) return this.volley(bow, place.aims ?? [place.aim], onHit, onTeam);
+    onTeam?.();
     return this.attack('burst', place, onHit);
+  }
+
+  /** Gathers the wind, strengthens the team, then shoots an arrow at every enemy. */
+  private async volley(sheet: BowSheet, aims: Place['aim'][], onHit: (index: number) => void, onTeam?: () => void): Promise<void> {
+    const { scene, x, feetY } = this;
+    const { frames, tip } = sheet;
+    const times = hitTimes(this.fighter.id, 'burst');
+    const release = (times[0] ?? 0) - BURST_FLIGHT;
+    const body = this.actor(`attack-${this.fighter.id}`, PICA_SHEET.feet, feetY).setAlpha(0).setFrame(frames.ready);
+    const behind = body.depth - 0.7;
+    const middle = feetY - 120;
+    this.standing.setVisible(true);
+    scene.tweens.add({ targets: body, alpha: 1, duration: 220, onComplete: () => this.standing.setVisible(false) });
+    // The body breathes the whole time, so no pose ever stands still.
+    scene.tweens.add({ targets: body, scaleY: 0.51, duration: release / 4, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
+
+    aura(scene, sheet.circle, x, feetY - 14, { from: 190, to: 340, duration: release + 500, depth: 1 });
+    aura(scene, sheet.vortex, x, middle, { from: 130, to: 330, duration: release + 250, depth: behind, turn: [2.4, -2.4] });
+    for (const [delay, lift] of [[150, 20], [500, 90], [850, 160]] as const) {
+      after(scene, delay, () => aura(scene, sheet.ribbon, x, feetY - lift, { from: 170, to: 300, duration: 950, depth: body.depth + 0.5, rise: 70, turn: [0.25, -0.2] }));
+    }
+    after(scene, 300, () => onTeam?.());
+    after(scene, 420, () => this.blend(body, frames.draw, 260));
+    after(scene, 950, () => {
+      this.blend(body, frames.full, 260);
+      aura(scene, tip.key, x - tip.dx, feetY - tip.up, { from: 40, to: 190, duration: release - 950 + 160, depth: DEPTH.effects, turn: [0, -0.8] });
+      scene.tweens.add({ targets: body, x: x + 10, duration: release - 950, ease: 'Sine.inOut' });
+    });
+    after(scene, release, () => {
+      this.blend(body, frames.release, 90);
+      scene.tweens.add({ targets: body, x: x + 24, duration: 90, yoyo: true, ease: 'Quad.out' });
+      aura(scene, sheet.gust, x - tip.dx, feetY - tip.up, { from: 120, to: 260, duration: 420, depth: DEPTH.effects - 2 });
+      for (const aim of aims) this.arrow(sheet.arrow, { x: x - tip.dx, y: feetY - tip.up }, aim);
+    });
+    times.forEach((time, i) => after(scene, time, () => onHit(i)));
+
+    await wait(scene, (times.at(-1) ?? 0) + 60);
+    this.blend(body, frames.land, 260);
+    scene.tweens.add({ targets: body, x, duration: 300, ease: 'Sine.inOut' });
+    await wait(scene, 480);
+    this.standing.setVisible(true);
+    scene.tweens.add({ targets: body, alpha: 0, duration: 260, ease: 'Sine.inOut' });
+    await wait(scene, 270);
+    body.destroy();
+    this.rest();
+  }
+
+  /** A big arrow flying straight at `to`, its tip first. The picture points left. */
+  private arrow(key: string, from: Place['aim'], to: Place['aim']): void {
+    const image = this.scene.add.image(from.x, from.y, key).setOrigin(0.1, 0.5).setDepth(DEPTH.effects + 1);
+    image.setScale(270 / image.width).setRotation(Math.atan2(from.y - to.y, from.x - to.x));
+    this.scene.tweens.add({ targets: image, x: to.x, y: to.y, duration: BURST_FLIGHT, ease: 'Quad.in' });
+    this.scene.tweens.add({ targets: image, alpha: 0, delay: BURST_FLIGHT, duration: 120, onComplete: () => image.destroy() });
   }
 
   /** Prays, then calls the healing water. `onHeal` is called when it reaches the team. */
@@ -291,6 +407,13 @@ export class HeroView {
     floatText(this.scene, x, this.middleY, 'DEFENSE UP', 28, '#8fd0ff');
   }
 
+  /** The wind of `helper` strengthens this hero. */
+  attackUp(helper: HeroId): void {
+    const boost = BOW_SHEETS[helper]?.boost;
+    if (boost) aura(this.scene, boost, this.x, this.middleY + 30, { from: 110, to: 210, duration: 1100, depth: DEPTH.effects, rise: 30 });
+    floatText(this.scene, this.x, this.middleY, 'ATTACK UP', 28, '#ffd34d');
+  }
+
   /** Runs to `place`, swings, and returns. A hero with a shot fires from a distance, level with the enemy. `onHit` is called for each hit. */
   async attack(action: 'attack' | 'burst', target: Place, onHit: (index: number) => void): Promise<void> {
     const { scene, fighter } = this;
@@ -317,8 +440,10 @@ export class HeroView {
       if (shot) {
         after(scene, time - FLIGHT, () => {
           swing();
-          this.shoot(shot.key, x - shot.dx, target.aim);
+          this.shoot(shot, x - shot.dx, target.aim);
         });
+        const { reload } = poses;
+        if (reload !== undefined && i < HITS - 1) after(scene, time - FLIGHT + HIT_GAP * 0.55, () => body.setFrame(reload));
       }
       after(scene, time, () => {
         if (!shot) swing();
@@ -334,8 +459,8 @@ export class HeroView {
   }
 
   /** Sends a shot flying left to the middle of an enemy. */
-  private shoot(key: string, from: number, { x, y }: Place['aim']): void {
-    const bolt = this.scene.add.image(from, y, key).setScale(0.6).setDepth(DEPTH.effects - 1);
+  private shoot({ key, scale }: { key: string; scale: number }, from: number, { x, y }: Place['aim']): void {
+    const bolt = this.scene.add.image(from, y, key).setScale(scale).setDepth(DEPTH.effects - 1);
     this.scene.tweens.add({ targets: bolt, x, duration: FLIGHT, onComplete: () => bolt.destroy() });
   }
 

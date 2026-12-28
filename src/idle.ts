@@ -31,7 +31,7 @@ export function idleOffset(x: number, y: number, time: number, gear: Hero['gear'
   dx += (x - 410) * 0.02 * breath * ramp(y, 560, 400) * ramp(y, 200, 290);
   dy += -6 * late(0.6) * ramp(y, 250, 170);
 
-  if (gear === 'staff') return { dx, dy };
+  if (gear !== 'sword and shield') return { dx, dy };
 
   // The shield hangs on the arm and lags behind.
   dy += 10 * late(0.4) * ramp(x, 500, 600) * ramp(y, 240, 320) * ramp(y, 590, 480);

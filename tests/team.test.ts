@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { HERO_IDS } from '../src/heroes';
+import { HEROES, HERO_IDS, type HeroId } from '../src/heroes';
 import { loadTeam, parseTeam, saveTeam, setLeader, teamPower, toggleHero } from '../src/team';
 
 it('adds and removes a hero', () => {
@@ -33,7 +33,13 @@ it('works when the browser has no storage', () => {
 });
 
 it('has every picture for every hero', () => {
+  const battle: Record<HeroId, string[]> = {
+    dorran: ['battle-dorran', 'burst-dorran'],
+    eldrin: ['battle-eldrin', 'attack-eldrin', 'burst-eldrin'],
+    clair: ['attack-clair', 'burst-clair', 'clair-bolt'],
+    pica: ['attack-pica', ...['shot', 'circle', 'vortex', 'ribbon', 'flash', 'crescent', 'arrow', 'star', 'loop'].map((name) => `pica-${name}`)],
+  };
   for (const id of HERO_IDS) {
-    for (const key of [id, `card-${id}`, `portrait-${id}`, `tall-${id}`, id === 'clair' ? 'attack-clair' : `battle-${id}`, `burst-${id}`]) expect(existsSync(`public/assets/${key}.webp`), key).toBe(true);
+    for (const key of [id, `card-${id}`, `portrait-${id}`, `tall-${id}`, `tag-${HEROES[id].element.toLowerCase()}`, ...battle[id]]) expect(existsSync(`public/assets/${key}.webp`), key).toBe(true);
   }
 });

@@ -90,6 +90,7 @@ it('fits every hero stat in its bar', () => {
 it('filters the hero list by element', () => {
   expect(heroesOf()).toEqual(HERO_IDS);
   expect(heroesOf('Water')).toEqual(['eldrin', 'clair']);
+  expect(heroesOf('Wind')).toEqual(['pica']);
   expect(heroesOf('Fire')).toEqual([]);
   expect(ELEMENTS.flatMap((element) => heroesOf(element))).toHaveLength(HERO_IDS.length);
 });
