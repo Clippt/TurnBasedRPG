@@ -1,0 +1,11 @@
+/**
+ * Sample values copied from the Select Stage design. Nothing earns, spends or saves them yet:
+ * replace this file when battles give rewards.
+ */
+export const SAMPLE_PLAYER = {
+  /** A new player starts at level 1 with no progress. */
+  level: 1,
+  levelProgress: 0,
+  coins: 25400,
+  gems: 1500,
+};
