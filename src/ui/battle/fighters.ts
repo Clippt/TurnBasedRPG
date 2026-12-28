@@ -39,7 +39,8 @@ const ELDRIN_SHEET: Sheet = { frameWidth: 877, frameHeight: 865, feet: { x: 135 
 
 /** Heroes whose normal attack has its own sheet, attack-<id>. The others attack with their battle sheet. */
 export const ATTACK_SHEETS: Partial<Record<HeroId, Sheet & AttackPoses>> = {
-  eldrin: { ...ELDRIN_SHEET, start: 0, windup: [1, 1, 1], hits: [2, 3, 4], back: 5 },
+  // Frame 2 is not used: his head turns right there, away from the enemies.
+  eldrin: { ...ELDRIN_SHEET, start: 0, windup: [1, 1, 1], hits: [3, 4, 4], back: 5 },
   clair: {
     frameWidth: 800,
     frameHeight: 630,
@@ -219,17 +220,38 @@ export class HeroView {
     const sheet = HEAL_SHEETS[this.fighter.id];
     floatText(scene, x - 20, this.middleY - 210, 'BURST!', 52, GOLD);
     if (!sheet) return onHeal();
-    const body = this.actor(`burst-${this.fighter.id}`, sheet.feet, feetY);
-    ground(scene, sheet.circle, x, feetY - 20, 330, 1700);
-    after(scene, 330, () => body.setFrame(1));
-    after(scene, 700, () => body.setFrame(2));
-    await wait(scene, 960);
-    body.setFrame(3);
-    await wait(scene, 140);
+    const body = this.actor(`burst-${this.fighter.id}`, sheet.feet, feetY).setAlpha(0);
+    this.standing.setVisible(true);
+    scene.tweens.add({ targets: body, alpha: 1, duration: 220, onComplete: () => this.standing.setVisible(false) });
+    ground(scene, sheet.circle, x, feetY - 20, 330, 2100);
+    // She rises a little with the light, and comes down as it fades.
+    scene.tweens.add({ targets: body, y: feetY - 12, delay: 400, duration: 750, ease: 'Sine.inOut' });
+    after(scene, 450, () => this.blend(body, 1, 260));
+    after(scene, 900, () => this.blend(body, 2, 220));
+    after(scene, 1200, () => this.blend(body, 3, 240));
+    await wait(scene, 1400);
     onHeal();
-    await wait(scene, 750);
+    await wait(scene, 550);
+    scene.tweens.add({ targets: body, y: feetY, duration: 300, ease: 'Sine.inOut' });
+    await wait(scene, 150);
+    this.standing.setVisible(true);
+    scene.tweens.add({ targets: body, alpha: 0, duration: 260 });
+    await wait(scene, 270);
     body.destroy();
     this.rest();
+  }
+
+  /** Changes the frame of `body` softly: the new pose appears over the old one, which then fades. */
+  private blend(body: GameObjects.Sprite, frame: number, duration: number): void {
+    const { scene } = this;
+    const old = scene.add
+      .sprite(body.x, body.y, body.texture.key, body.frame.name)
+      .setOrigin(body.originX, body.originY)
+      .setScale(body.scale)
+      .setDepth(body.depth - 0.5);
+    body.setFrame(frame).setAlpha(0);
+    scene.tweens.add({ targets: body, alpha: 1, duration: duration * 0.7 });
+    scene.tweens.add({ targets: old, alpha: 0, delay: duration * 0.4, duration: duration * 0.6, onComplete: () => old.destroy() });
   }
 
   /** The light of `healer` falls on this hero. */
