@@ -20,7 +20,7 @@ export function loadBattleArt(scene: Scene, images: readonly string[], heroes: r
     const heal = HEAL_SHEETS[id];
     if (heal) {
       scene.load.spritesheet(`burst-${id}`, `burst-${id}.webp`, heal);
-      for (const key of [heal.circle, heal.light]) scene.load.image(key, `${key}.webp`);
+      for (const key of [heal.circle, heal.light, heal.halo.key, heal.water, heal.spark]) scene.load.image(key, `${key}.webp`);
     }
     const burst = BURST_SHEETS[id];
     if (!burst) continue;

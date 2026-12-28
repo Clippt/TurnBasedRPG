@@ -5,6 +5,15 @@ import { NUMBER, label } from '../text';
 
 export const DEPTH = { effects: 2000, hud: 3000, dialog: 4000 };
 
+/**
+ * Runs `step` after `delay` milliseconds of battle time. It is a tween, not a timer: the engine's timers run slow
+ * when the frame rate drops, and the poses would then fall behind the movements.
+ */
+export function after(scene: Scene, delay: number, step: () => void): void {
+  if (delay <= 0) return step();
+  scene.tweens.addCounter({ from: 0, to: 1, duration: delay, onComplete: step });
+}
+
 /** A picture that grows a little and fades away. `size` is its width. */
 export function flash(scene: Scene, key: string, x: number, y: number, size: number, duration = 320): void {
   const image = scene.add.image(x, y, key).setDepth(DEPTH.effects);
@@ -27,6 +36,47 @@ export function ground(scene: Scene, key: string, x: number, y: number, size: nu
   image.setScale(scale * 0.6);
   scene.tweens.add({ targets: image, scale, alpha: 1, duration: 140, ease: 'Quad.out' });
   scene.tweens.add({ targets: image, alpha: 0, delay: duration - 180, duration: 180, onComplete: () => image.destroy() });
+}
+
+interface Aura {
+  /** Width at the start and at the end. */
+  from: number;
+  to: number;
+  duration: number;
+  depth: number;
+  /** Pixels it moves up. */
+  rise?: number;
+  /** Turn in radians, at the start and at the end. */
+  turn?: readonly [number, number];
+  origin?: readonly [number, number];
+}
+
+/** Light or water that never stands still: it grows, moves and turns the whole time it fades in and out. */
+export function aura(scene: Scene, key: string, x: number, y: number, look: Aura): void {
+  const { from, to, duration, depth, rise = 0, turn = [0, 0], origin = [0.5, 0.5] } = look;
+  const image = scene.add.image(x, y, key).setOrigin(...origin).setDepth(depth).setAlpha(0).setRotation(turn[0]);
+  image.setScale(from / image.width);
+  scene.tweens.add({ targets: image, scale: to / image.width, y: y - rise, rotation: turn[1], duration, ease: 'Sine.out' });
+  scene.tweens.add({ targets: image, alpha: 1, duration: duration * 0.3, ease: 'Sine.inOut' });
+  scene.tweens.add({
+    targets: image,
+    alpha: 0,
+    delay: duration * 0.5,
+    duration: duration * 0.5,
+    ease: 'Sine.inOut',
+    onComplete: () => image.destroy(),
+  });
+}
+
+/** Small lights rising around (x, bottom), one after the other for `duration` milliseconds. */
+export function sparks(scene: Scene, key: string, x: number, bottom: number, count: number, duration: number): void {
+  for (let i = 0; i < count; i++) {
+    after(scene, (i / count) * duration, () => {
+      const size = PhaserMath.Between(18, 38);
+      const place = { x: x + PhaserMath.Between(-85, 85), y: bottom - PhaserMath.Between(0, 110) };
+      aura(scene, key, place.x, place.y, { from: size, to: size * 0.6, duration: 900, depth: DEPTH.effects, rise: PhaserMath.Between(90, 170) });
+    });
+  }
 }
 
 /** Water rolling left from (x, bottom) over the enemies. The picture faces right, so it is mirrored. */

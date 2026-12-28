@@ -5,7 +5,7 @@ import { HEROES, elementIcon, type HeroId } from '../../heroes';
 import { bar } from '../bar';
 import { hero as idleHero } from '../hero';
 import { GOLD, NUMBER } from '../text';
-import { DEPTH, elementFlash, flash, floatText, ground, wave } from './effects';
+import { DEPTH, after, aura, elementFlash, flash, floatText, ground, sparks, wave } from './effects';
 
 /** Frame sizes of the battle sheets, for the loader. */
 export const HERO_FRAME = { frameWidth: 480, frameHeight: 730 };
@@ -54,16 +54,30 @@ export const ATTACK_SHEETS: Partial<Record<HeroId, Sheet & AttackPoses>> = {
   },
 };
 
-/** A healing Burst, burst-<id>. The frames are: pray, pray in light, raise, call the water. */
+/** A healing Burst, burst-<id>. The frames are: pray, raise. Water and light are pictures of their own, so they can move. */
 interface HealSheet extends Sheet {
   /** On the ground under the healer. */
   circle: string;
-  /** Falls on every hero who is healed. */
+  /** Behind the healer, and on every hero who is healed. */
   light: string;
+  /** Turns behind the raised staff's tip, `dx` left of the feet and `up` above them. */
+  halo: { key: string; dx: number; up: number };
+  /** Sweeps around the raised staff. */
+  water: string;
+  spark: string;
 }
 
 export const HEAL_SHEETS: Partial<Record<HeroId, HealSheet>> = {
-  clair: { frameWidth: 963, frameHeight: 772, feet: { x: 192 / 272, y: 204 / 218 }, circle: 'clair-circle', light: 'clair-light' },
+  clair: {
+    frameWidth: 602,
+    frameHeight: 772,
+    feet: { x: 90 / 170, y: 204 / 218 },
+    circle: 'clair-circle',
+    light: 'clair-light',
+    halo: { key: 'clair-halo', dx: 81, up: 287 },
+    water: 'clair-water',
+    spark: 'clair-spark',
+  },
 };
 
 /** A leaping Burst, burst-<id>. The frames are: stand, raise, leap, drop, slam, burst out, two of settling, step back, stand. */
@@ -150,8 +164,6 @@ export function hitTimes(id: HeroId, action: 'attack' | 'burst'): number[] {
   return Array.from({ length: HITS }, (_, i) => first + i * HIT_GAP);
 }
 
-/** Runs `step` after `delay` milliseconds of battle time. */
-const after = (scene: Scene, delay: number, step: () => void) => scene.time.delayedCall(delay, step);
 export const wait = (scene: Scene, delay: number) => new Promise<void>((resolve) => after(scene, delay, resolve));
 
 function shake(scene: Scene, target: GameObjects.Components.Transform & GameObjects.GameObject, x: number): void {
@@ -220,23 +232,34 @@ export class HeroView {
     const sheet = HEAL_SHEETS[this.fighter.id];
     floatText(scene, x - 20, this.middleY - 210, 'BURST!', 52, GOLD);
     if (!sheet) return onHeal();
+    const { halo } = sheet;
     const body = this.actor(`burst-${this.fighter.id}`, sheet.feet, feetY).setAlpha(0);
+    const behind = body.depth - 0.7;
     this.standing.setVisible(true);
-    scene.tweens.add({ targets: body, alpha: 1, duration: 220, onComplete: () => this.standing.setVisible(false) });
-    ground(scene, sheet.circle, x, feetY - 20, 330, 2100);
-    // She rises a little with the light, and comes down as it fades.
-    scene.tweens.add({ targets: body, y: feetY - 12, delay: 400, duration: 750, ease: 'Sine.inOut' });
-    after(scene, 450, () => this.blend(body, 1, 260));
-    after(scene, 900, () => this.blend(body, 2, 220));
-    after(scene, 1200, () => this.blend(body, 3, 240));
-    await wait(scene, 1400);
+    scene.tweens.add({ targets: body, alpha: 1, duration: 280, onComplete: () => this.standing.setVisible(false) });
+    // She breathes and floats up the whole time, so no pose ever stands still.
+    scene.tweens.add({ targets: body, scaleY: 0.51, duration: 430, yoyo: true, repeat: 2, ease: 'Sine.inOut' });
+    scene.tweens.add({ targets: body, y: feetY - 16, delay: 150, duration: 1500, ease: 'Sine.inOut' });
+    aura(scene, sheet.circle, x, feetY - 20, { from: 200, to: 350, duration: 2300, depth: 1 });
+    aura(scene, sheet.light, x, feetY - 110, { from: 190, to: 290, duration: 1500, depth: behind, rise: 30 });
+    sparks(scene, sheet.spark, x, feetY, 16, 1500);
+    after(scene, 850, () => {
+      this.blend(body, 1, 320);
+      aura(scene, halo.key, x - halo.dx, feetY - halo.up - 14, { from: 110, to: 210, duration: 1700, depth: behind, turn: [-0.6, 0.9] });
+    });
+    // The water comes up from below and sweeps around her, twice.
+    const middle = [0.95, 0.42] as const;
+    after(scene, 950, () => aura(scene, sheet.water, x - 80, feetY - 200, { from: 130, to: 250, duration: 1350, depth: behind, turn: [-1.7, 0.7], origin: middle }));
+    after(scene, 1250, () => aura(scene, sheet.water, x - 80, feetY - 200, { from: 90, to: 200, duration: 1250, depth: behind, turn: [-1.9, 0.9], origin: middle }));
+    await wait(scene, 1450);
+    aura(scene, sheet.circle, x, feetY - 20, { from: 330, to: 640, duration: 900, depth: 1 });
     onHeal();
     await wait(scene, 550);
-    scene.tweens.add({ targets: body, y: feetY, duration: 300, ease: 'Sine.inOut' });
-    await wait(scene, 150);
+    scene.tweens.add({ targets: body, y: feetY, duration: 550, ease: 'Sine.inOut' });
+    await wait(scene, 300);
     this.standing.setVisible(true);
-    scene.tweens.add({ targets: body, alpha: 0, duration: 260 });
-    await wait(scene, 270);
+    scene.tweens.add({ targets: body, alpha: 0, duration: 340, ease: 'Sine.inOut' });
+    await wait(scene, 350);
     body.destroy();
     this.rest();
   }
@@ -247,17 +270,20 @@ export class HeroView {
     const old = scene.add
       .sprite(body.x, body.y, body.texture.key, body.frame.name)
       .setOrigin(body.originX, body.originY)
-      .setScale(body.scale)
+      .setScale(body.scaleX, body.scaleY)
       .setDepth(body.depth - 0.5);
     body.setFrame(frame).setAlpha(0);
     scene.tweens.add({ targets: body, alpha: 1, duration: duration * 0.7 });
-    scene.tweens.add({ targets: old, alpha: 0, delay: duration * 0.4, duration: duration * 0.6, onComplete: () => old.destroy() });
+    scene.tweens.add({ targets: old, alpha: 0, delay: duration * 0.4, duration: duration * 0.6, onUpdate: () => old.setY(body.y), onComplete: () => old.destroy() });
   }
 
   /** The light of `healer` falls on this hero. */
   healed(healer: HeroId, amount: number): void {
-    const { light } = HEAL_SHEETS[healer] ?? {};
-    if (light) flash(this.scene, light, this.x, this.feetY - 120, 210, 1000);
+    const sheet = HEAL_SHEETS[healer];
+    if (sheet) {
+      aura(this.scene, sheet.light, this.x, this.feetY - 105, { from: 170, to: 230, duration: 1150, depth: DEPTH.effects, rise: 30 });
+      sparks(this.scene, sheet.spark, this.x, this.feetY, 9, 600);
+    }
     if (amount > 0) floatText(this.scene, this.x, this.middleY - 60, `+${NUMBER.format(amount)}`, 48, '#a8f59a');
   }
 
