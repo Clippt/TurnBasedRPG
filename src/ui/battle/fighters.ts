@@ -4,7 +4,7 @@ import { ENEMIES, type EnemyId } from '../../enemies';
 import { HEROES, elementIcon, type HeroId } from '../../heroes';
 import { bar } from '../bar';
 import { hero as idleHero } from '../hero';
-import { GOLD } from '../text';
+import { GOLD, NUMBER } from '../text';
 import { DEPTH, elementFlash, flash, floatText, ground, wave } from './effects';
 
 /** Frame sizes of the battle sheets, for the loader. */
@@ -25,9 +25,14 @@ interface AttackPoses {
   windup: readonly [number, number, number];
   hits: readonly [number, number, number];
   back: number;
+  /** Fired at the enemy with every hit, from a distance. `dx` left of the feet and `up` above them. */
+  shot?: { key: string; dx: number; up: number };
+  /** Raising the guard and holding it, when the sheet has these too. There is no battle-<id> then. */
+  guard?: readonly [number, number];
 }
 
 const HERO_FEET = { x: 208 / 400, y: 292 / 304 };
+const HERO_GUARD = [10, 11] as const;
 const HERO_POSES: AttackPoses = { start: 0, windup: [2, 3, 4], hits: [5, 6, 7], back: 9 };
 
 const ELDRIN_SHEET: Sheet = { frameWidth: 877, frameHeight: 865, feet: { x: 135 / 223, y: 206 / 220 } };
@@ -35,6 +40,29 @@ const ELDRIN_SHEET: Sheet = { frameWidth: 877, frameHeight: 865, feet: { x: 135 
 /** Heroes whose normal attack has its own sheet, attack-<id>. The others attack with their battle sheet. */
 export const ATTACK_SHEETS: Partial<Record<HeroId, Sheet & AttackPoses>> = {
   eldrin: { ...ELDRIN_SHEET, start: 0, windup: [1, 1, 1], hits: [2, 3, 4], back: 5 },
+  clair: {
+    frameWidth: 800,
+    frameHeight: 630,
+    feet: { x: 150 / 226, y: 166 / 178 },
+    start: 0,
+    windup: [0, 1, 2],
+    hits: [3, 4, 3],
+    back: 5,
+    shot: { key: 'clair-bolt', dx: 210, up: 154 },
+    guard: [7, 9],
+  },
+};
+
+/** A healing Burst, burst-<id>. The frames are: pray, pray in light, raise, call the water. */
+interface HealSheet extends Sheet {
+  /** On the ground under the healer. */
+  circle: string;
+  /** Falls on every hero who is healed. */
+  light: string;
+}
+
+export const HEAL_SHEETS: Partial<Record<HeroId, HealSheet>> = {
+  clair: { frameWidth: 963, frameHeight: 772, feet: { x: 192 / 272, y: 204 / 218 }, circle: 'clair-circle', light: 'clair-light' },
 };
 
 /** A leaping Burst, burst-<id>. The frames are: stand, raise, leap, drop, slam, burst out, two of settling, step back, stand. */
@@ -96,18 +124,23 @@ export const LONE_ENEMY = { x: 180, up: 70 };
 interface Place {
   x: number;
   feetY: number;
+  /** The middle of the enemy, for shots. */
+  aim: { x: number; y: number };
 }
 
 /** Where a hero stands to hit this enemy. `order` keeps heroes a little apart when they attack together. */
 export function attackPlace(enemy: EnemyView, order: number): Place {
-  return { x: enemy.x + enemy.height * 0.6 + order * 34, feetY: enemy.feetY + 8 - order * 30 };
+  return { x: enemy.x + enemy.height * 0.6 + order * 34, feetY: enemy.feetY + 8 - order * 30, aim: { x: enemy.x, y: enemy.middleY } };
 }
 
 /** The standing picture is 920 tall or more, the sheet's heroes about 552. */
 const STANDING_SCALE = 0.3;
 
 /** Milliseconds from the tap to the first hit. Different for each hero, so a spark needs timing. */
-const WINDUP: Readonly<Record<HeroId, number>> = { dorran: 400, eldrin: 310 };
+const WINDUP: Readonly<Record<HeroId, number>> = { dorran: 400, eldrin: 310, clair: 515 };
+/** How long a shot flies, and how far from the enemy the hero stands to fire it. */
+const FLIGHT = 130;
+const RANGE = 350;
 export const HIT_GAP = 160;
 export const BURST_INTRO = 500;
 
@@ -131,6 +164,7 @@ export class HeroView {
   readonly height: number;
   private readonly standing: GameObjects.Mesh2D;
   private readonly sprite: GameObjects.Sprite;
+  private readonly guardFrames: readonly [number, number];
   private readonly shadow: GameObjects.Graphics;
 
   constructor(
@@ -144,7 +178,10 @@ export class HeroView {
     this.shadow = scene.add.graphics().fillStyle(0x0b121b, 0.4).fillEllipse(x, feetY - 4, 168, 34);
     this.standing = idleHero(scene, id, x, feetY, STANDING_SCALE).setDepth(feetY);
     // Both have the same feet and size: the sheet is drawn at half size to stay sharp.
-    this.sprite = scene.add.sprite(x, feetY, `battle-${id}`).setOrigin(HERO_FEET.x, HERO_FEET.y).setScale(0.5).setDepth(feetY);
+    const own = ATTACK_SHEETS[id];
+    const { x: footX, y: footY } = own?.guard ? own.feet : HERO_FEET;
+    this.guardFrames = own?.guard ?? HERO_GUARD;
+    this.sprite = scene.add.sprite(x, feetY, own?.guard ? `attack-${id}` : `battle-${id}`).setOrigin(footX, footY).setScale(0.5).setDepth(feetY);
     this.rest();
   }
 
@@ -155,16 +192,16 @@ export class HeroView {
   /** Back to standing, or guarding, or gone when defeated. */
   rest(): void {
     const { hp, guarding } = this.fighter;
-    this.sprite.setPosition(this.x, this.feetY).setDepth(this.feetY).setFrame(11).setVisible(hp > 0 && guarding);
+    this.sprite.setPosition(this.x, this.feetY).setDepth(this.feetY).setFrame(this.guardFrames[1]).setVisible(hp > 0 && guarding);
     this.standing.setVisible(hp > 0 && !guarding);
     this.shadow.setVisible(hp > 0);
   }
 
   guard(): void {
     this.rest();
-    this.sprite.setFrame(10);
-    after(this.scene, 110, () => this.sprite.setFrame(11));
-    flash(this.scene, 'fx-shield', this.x - 30, this.middleY, 170, 700);
+    this.sprite.setFrame(this.guardFrames[0]);
+    after(this.scene, 110, () => this.sprite.setFrame(this.guardFrames[1]));
+    if (this.guardFrames === HERO_GUARD) flash(this.scene, 'fx-shield', this.x - 30, this.middleY, 170, 700);
   }
 
   /** Plays this hero's Burst at `place`. `onHit` is called for each hit, `onShield` when a team shield goes up. */
@@ -176,29 +213,67 @@ export class HeroView {
     return this.attack('burst', place, onHit);
   }
 
+  /** Prays, then calls the healing water. `onHeal` is called when it reaches the team. */
+  async heal(onHeal: () => void): Promise<void> {
+    const { scene, x, feetY } = this;
+    const sheet = HEAL_SHEETS[this.fighter.id];
+    floatText(scene, x - 20, this.middleY - 210, 'BURST!', 52, GOLD);
+    if (!sheet) return onHeal();
+    const body = this.actor(`burst-${this.fighter.id}`, sheet.feet, feetY);
+    ground(scene, sheet.circle, x, feetY - 20, 330, 1700);
+    after(scene, 330, () => body.setFrame(1));
+    after(scene, 700, () => body.setFrame(2));
+    await wait(scene, 960);
+    body.setFrame(3);
+    await wait(scene, 140);
+    onHeal();
+    await wait(scene, 750);
+    body.destroy();
+    this.rest();
+  }
+
+  /** The light of `healer` falls on this hero. */
+  healed(healer: HeroId, amount: number): void {
+    const { light } = HEAL_SHEETS[healer] ?? {};
+    if (light) flash(this.scene, light, this.x, this.feetY - 120, 210, 1000);
+    if (amount > 0) floatText(this.scene, this.x, this.middleY - 60, `+${NUMBER.format(amount)}`, 48, '#a8f59a');
+  }
+
   defenseUp(x = this.x): void {
     floatText(this.scene, x, this.middleY, 'DEFENSE UP', 28, '#8fd0ff');
   }
 
-  /** Runs to `place`, swings, and returns. `onHit` is called for each hit. */
-  async attack(action: 'attack' | 'burst', { x, feetY }: Place, onHit: (index: number) => void): Promise<void> {
+  /** Runs to `place`, swings, and returns. A hero with a shot fires from a distance, level with the enemy. `onHit` is called for each hit. */
+  async attack(action: 'attack' | 'burst', target: Place, onHit: (index: number) => void): Promise<void> {
     const { scene, fighter } = this;
     const times = hitTimes(fighter.id, action);
     const intro = action === 'burst' ? BURST_INTRO : 0;
     const windup = (times[0] ?? 0) - intro;
     const own = ATTACK_SHEETS[fighter.id];
     const poses = own ?? HERO_POSES;
+    const { shot } = poses;
+    const { x, feetY } = shot ? { x: target.aim.x + RANGE, feetY: target.aim.y + shot.up } : target;
     const body = this.actor(own ? `attack-${fighter.id}` : `battle-${fighter.id}`, own?.feet ?? HERO_FEET, feetY);
     body.setFrame(action === 'burst' ? poses.windup[1] : poses.start);
+    if (shot) body.setDepth(DEPTH.effects - 3); // a teammate may stand on the firing spot
     if (intro) flash(scene, 'fx-ring', this.x, this.middleY, 300, intro + 150);
 
     scene.tweens.add({ targets: body, x, y: feetY, delay: intro, duration: windup - 110, ease: 'Quad.inOut' });
-    after(scene, intro + windup * 0.3, () => body.setFrame(poses.windup[0]));
-    after(scene, intro + windup * 0.55, () => body.setFrame(poses.windup[1]));
-    after(scene, intro + windup - 70, () => body.setFrame(poses.windup[2]));
+    // A shot leaves before it hits, so the windup is shorter.
+    const ready = windup - (shot ? FLIGHT : 0);
+    after(scene, intro + ready * 0.3, () => body.setFrame(poses.windup[0]));
+    after(scene, intro + ready * 0.55, () => body.setFrame(poses.windup[1]));
+    after(scene, intro + ready - 70, () => body.setFrame(poses.windup[2]));
     times.forEach((time, i) => {
+      const swing = () => body.setFrame(poses.hits[i] ?? poses.hits[2]);
+      if (shot) {
+        after(scene, time - FLIGHT, () => {
+          swing();
+          this.shoot(shot.key, x - shot.dx, target.aim);
+        });
+      }
       after(scene, time, () => {
-        body.setFrame(poses.hits[i] ?? poses.hits[2]);
+        if (!shot) swing();
         onHit(i);
       });
     });
@@ -208,6 +283,12 @@ export class HeroView {
     await wait(scene, 230);
     body.destroy();
     this.rest();
+  }
+
+  /** Sends a shot flying left to the middle of an enemy. */
+  private shoot(key: string, from: number, { x, y }: Place['aim']): void {
+    const bolt = this.scene.add.image(from, y, key).setScale(0.6).setDepth(DEPTH.effects - 1);
+    this.scene.tweens.add({ targets: bolt, x, duration: FLIGHT, onComplete: () => bolt.destroy() });
   }
 
   /** Hides the standing hero and puts a moving one in its place, in front of an enemy at `feetY`. */

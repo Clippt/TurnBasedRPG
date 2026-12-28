@@ -1,3 +1,5 @@
+import type { Hero } from './heroes';
+
 /**
  * The heroes' idle motion. The sheet's idle frames barely move, so the game bends one sharp picture instead.
  * Positions are pixels in a picture of 800 x 920 with the feet on the bottom edge. Taller art starts above 0.
@@ -14,7 +16,7 @@ function ramp(value: number, from: number, to: number): number {
 }
 
 /** How far the point (x, y) of the picture has moved after `time` milliseconds. */
-export function idleOffset(x: number, y: number, time: number): { dx: number; dy: number } {
+export function idleOffset(x: number, y: number, time: number, gear: Hero['gear'] = 'sword and shield'): { dx: number; dy: number } {
   const phase = (time / IDLE_PERIOD) * Math.PI * 2;
   const breath = Math.sin(phase);
   /** The same wave, arriving later: loose parts follow the body. */
@@ -28,6 +30,8 @@ export function idleOffset(x: number, y: number, time: number): { dx: number; dy
   // The chest widens while the head follows a little later.
   dx += (x - 410) * 0.02 * breath * ramp(y, 560, 400) * ramp(y, 200, 290);
   dy += -6 * late(0.6) * ramp(y, 250, 170);
+
+  if (gear === 'staff') return { dx, dy };
 
   // The shield hangs on the arm and lags behind.
   dy += 10 * late(0.4) * ramp(x, 500, 600) * ramp(y, 240, 320) * ramp(y, 590, 480);

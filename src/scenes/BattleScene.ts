@@ -259,7 +259,8 @@ export class BattleScene extends Scene {
       view.guard();
       floatText(this, view.x, view.middleY - 90, 'GUARD', 34, GOLD);
       void this.play(wait(this, 350));
-    } else void this.play(this.heroAttack(view, action));
+    } else if (action === 'burst' && HEROES[hero.id].burstEffect.targets === 'team') void this.play(this.heroHeal(view));
+    else void this.play(this.heroAttack(view, action));
   }
 
   /** Plays something and moves the battle on when it was the last thing moving. */
@@ -268,6 +269,15 @@ export class BattleScene extends Scene {
     await motion;
     this.playing -= 1;
     this.settle();
+  }
+
+  private async heroHeal(view: HeroView): Promise<void> {
+    await view.heal(() => {
+      for (const { hero, amount } of this.battle.heal(view.fighter)) {
+        this.heroes.find(({ fighter }) => fighter === hero)?.healed(view.fighter.id, amount);
+      }
+      this.refresh();
+    });
   }
 
   private async heroAttack(view: HeroView, action: 'attack' | 'burst'): Promise<void> {

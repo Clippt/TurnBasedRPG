@@ -28,7 +28,7 @@ export function hero(scene: Scene, id: HeroId, x: number, feetY: number, scale: 
   const mesh = scene.add.mesh2d(x, feetY, id, vertices, indices, true).setScale(scale);
   const move = (time: number) => {
     points.forEach((point, i) => {
-      const { dx, dy } = idleOffset(point.x, point.y, time);
+      const { dx, dy } = idleOffset(point.x, point.y, time, HEROES[id].gear);
       vertices[i * 4] = point.x + dx - FEET.x;
       vertices[i * 4 + 1] = point.y + dy - FEET.y;
     });

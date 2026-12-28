@@ -21,6 +21,8 @@ const WEAK = 0.75;
 const GUARD = 0.4;
 const SHIELD = 0.6;
 const BIG_ATTACK = 2.2;
+/** Auto heals once a living hero is below this share of full HP. */
+const HURT = 0.7;
 const GAUGE = { attack: 34, spark: 5, guard: 15, struck: 10 };
 
 const BEATS: Readonly<Record<Element, Element>> = { Fire: 'Wind', Wind: 'Earth', Earth: 'Water', Water: 'Fire' };
@@ -156,6 +158,16 @@ export class Battle {
     return { damage, critical, spark, defeated: enemy.hp <= 0 };
   }
 
+  /** A healing Burst reaches the team. Fallen heroes stay down. Returns what each hero got back. */
+  heal(healer: HeroFighter): { hero: HeroFighter; amount: number }[] {
+    const { power } = HEROES[healer.id].burstEffect;
+    return this.livingHeroes.map((hero) => {
+      const amount = Math.min(hero.maxHp - hero.hp, Math.round(hero.maxHp * power));
+      hero.hp += amount;
+      return { hero, amount };
+    });
+  }
+
   /** The enemy strikes one hero, or the whole team with its big attack. */
   strike(enemy: EnemyFighter): EnemyTurn {
     const big = enemy.preparing;
@@ -202,8 +214,9 @@ export class Battle {
   }
 }
 
-/** What Auto does: Burst when full, guard against a big attack, otherwise attack. */
+/** What Auto does: Burst when full (a healing Burst waits until someone is hurt), guard against a big attack, otherwise attack. */
 export function autoAction(battle: Battle, hero: HeroFighter): Action {
-  if (hero.gauge >= FULL_BURST) return 'burst';
+  const useful = HEROES[hero.id].burstEffect.targets !== 'team' || battle.livingHeroes.some(({ hp, maxHp }) => hp < maxHp * HURT);
+  if (hero.gauge >= FULL_BURST && useful) return 'burst';
   return battle.livingEnemies.some(({ preparing }) => preparing) ? 'guard' : 'attack';
 }

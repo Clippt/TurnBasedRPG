@@ -9,9 +9,10 @@ export type Element = (typeof ELEMENTS)[number];
 
 /** What a Burst does in battle. `burst` describes it in words. */
 export interface BurstEffect {
-  /** Damage compared with a normal attack. */
+  /** Damage compared with a normal attack. For a Burst on the team, the share of their full HP that each hero gets back. */
   power: number;
-  targets: 'one' | 'all';
+  /** One enemy, every enemy, or the hero's own team, which is healed. */
+  targets: 'one' | 'all' | 'team';
   /** Enemy turns during which the whole team takes less damage. */
   shieldTurns?: number;
 }
@@ -22,6 +23,8 @@ export interface Hero {
   role: 'Tank' | 'Striker' | 'Healer' | 'Support';
   burst: string;
   burstEffect: BurstEffect;
+  /** What the hero holds while standing. A staff stays upright, a sword and shield swing a little. */
+  gear: 'sword and shield' | 'staff';
   /** Height in pixels of public/assets/<id>.webp. It is 800 wide with the feet at the bottom. */
   artHeight: number;
   /** Stats at level 1. First values, to be tuned once battles can be played. */
@@ -29,7 +32,7 @@ export interface Hero {
 }
 
 /** Also the start of each hero's picture names: <id>, card-<id>, portrait-<id> and tall-<id>. */
-export type HeroId = 'dorran' | 'eldrin';
+export type HeroId = 'dorran' | 'eldrin' | 'clair';
 
 export const HEROES: Readonly<Record<HeroId, Hero>> = {
   dorran: {
@@ -38,6 +41,7 @@ export const HEROES: Readonly<Record<HeroId, Hero>> = {
     role: 'Tank',
     burst: 'Heavy hit on one enemy, then reduces damage to the team.',
     burstEffect: { power: 3.5, targets: 'one', shieldTurns: 2 },
+    gear: 'sword and shield',
     artHeight: 920,
     base: { hp: 1000, attack: 100, defense: 150 },
   },
@@ -47,13 +51,24 @@ export const HEROES: Readonly<Record<HeroId, Hero>> = {
     role: 'Striker',
     burst: 'Rushing water slash that hits all enemies hard.',
     burstEffect: { power: 2.2, targets: 'all' },
+    gear: 'sword and shield',
     artHeight: 976,
     base: { hp: 750, attack: 180, defense: 80 },
+  },
+  clair: {
+    name: 'Clair',
+    element: 'Water',
+    role: 'Healer',
+    burst: 'Healing light that restores HP to the whole team.',
+    burstEffect: { power: 0.4, targets: 'team' },
+    gear: 'staff',
+    artHeight: 960,
+    base: { hp: 800, attack: 90, defense: 100 },
   },
 };
 
 /** Every hero the player owns, in the order of the hero list. */
-export const HERO_IDS: readonly HeroId[] = ['dorran', 'eldrin'];
+export const HERO_IDS: readonly HeroId[] = ['dorran', 'eldrin', 'clair'];
 
 /** The owned heroes of one element, or all of them. */
 export function heroesOf(element?: Element): HeroId[] {

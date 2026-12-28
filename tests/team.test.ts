@@ -34,6 +34,6 @@ it('works when the browser has no storage', () => {
 
 it('has every picture for every hero', () => {
   for (const id of HERO_IDS) {
-    for (const key of [id, `card-${id}`, `portrait-${id}`, `tall-${id}`, `battle-${id}`]) expect(existsSync(`public/assets/${key}.webp`), key).toBe(true);
+    for (const key of [id, `card-${id}`, `portrait-${id}`, `tall-${id}`, id === 'clair' ? 'attack-clair' : `battle-${id}`, `burst-${id}`]) expect(existsSync(`public/assets/${key}.webp`), key).toBe(true);
   }
 });

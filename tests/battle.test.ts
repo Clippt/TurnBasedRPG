@@ -16,6 +16,10 @@ function autoTurn(battle: Battle): void {
     const action = autoAction(battle, hero);
     const front = battle.livingEnemies[0];
     if (!front || !battle.act(hero, action) || action === 'guard') continue;
+    if (action === 'burst' && hero.id === 'clair') {
+      battle.heal(hero);
+      continue;
+    }
     const targets = action === 'burst' && hero.id === 'eldrin' ? battle.livingEnemies : [front];
     for (const enemy of targets) for (let i = 0; i < HITS; i++) battle.hit(hero, enemy, action, i * 1000);
   }
@@ -128,6 +132,26 @@ describe('burst', () => {
   });
 });
 
+describe("Clair's healing Burst", () => {
+  it('gives living heroes 40% of their full HP and never more than they lost', () => {
+    const { battle, hero, other } = start(1, ['dorran', 'clair', 'eldrin']);
+    hero.hp = 100;
+    other.hp = other.maxHp - 50;
+    battle.heroes[2]!.hp = 0;
+    expect(battle.heal(other).map(({ hero: { id }, amount }) => [id, amount])).toEqual([['dorran', 400], ['clair', 50]]);
+    expect(hero.hp).toBe(500);
+    expect(battle.heroes[2]!.hp).toBe(0);
+  });
+
+  it('is kept by Auto until someone is hurt', () => {
+    const { battle, hero, other } = start(1, ['dorran', 'clair']);
+    other.gauge = FULL_BURST;
+    expect(autoAction(battle, other)).toBe('attack');
+    hero.hp = hero.maxHp * 0.6;
+    expect(autoAction(battle, other)).toBe('burst');
+  });
+});
+
 describe('the boss', () => {
   const boss = (): { battle: Battle; hero: HeroFighter; enemy: EnemyFighter } => {
     const { battle } = start(3, ['dorran']);
@@ -180,6 +204,16 @@ describe('difficulty with Auto', () => {
       const { won, turns } = simulate(id, ['dorran', 'eldrin']);
       expect(won, `stage ${id}`).toBeGreaterThan(0.9);
       expect(turns).toBeLessThan(25);
+    }
+  });
+
+  it('lets a team with Clair beat every stage', () => {
+    for (const team of [['dorran', 'clair'], ['dorran', 'eldrin', 'clair']] satisfies Team[]) {
+      for (const id of [1, 2, 3]) {
+        const { won, turns } = simulate(id, team);
+        expect(won, `stage ${id} with ${team.join(' and ')}`).toBeGreaterThan(0.9);
+        expect(turns).toBeLessThan(40);
+      }
     }
   });
 

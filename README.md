@@ -2,7 +2,7 @@
 
 A turn-based RPG for phone browsers, built with TypeScript and Phaser 4.
 
-Working so far: the Home, Stage Select, Hero (with a Burst preview), Edit Team and Battle pages, with two heroes and three stages. Won stages are saved in the browser and marked CLEAR, and each one opens the next. A battle uses energy, which comes back over time. Rewards and levels come next.
+Working so far: the Home, Stage Select, Hero (with a Burst preview), Edit Team and Battle pages, with three heroes and three stages. Won stages are saved in the browser and marked CLEAR, and each one opens the next. A battle uses energy, which comes back over time. Rewards and levels come next.
 
 ## Run it
 
